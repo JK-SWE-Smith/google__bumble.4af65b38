@@ -8131,10 +8131,6 @@ class HCI_IsoDataPacket(HCI_Packet):
             and self.packet_status_flag is not None
         ):
             fmt += 'HH'
-            args += [
-                self.packet_sequence_number,
-                self.iso_sdu_length | self.packet_status_flag << 15,
-            ]
         return struct.pack(fmt, *args) + self.iso_sdu_fragment
 
     def __str__(self) -> str:
