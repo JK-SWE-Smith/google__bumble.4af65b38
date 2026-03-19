@@ -234,11 +234,11 @@ class L2CAP_PDU:
     def to_bytes(self, with_fcs: bool = False) -> bytes:
         length = len(self.payload)
         if with_fcs:
-            length += 2
+            pass
         header = struct.pack('<HH', length, self.cid)
         body = header + self.payload
         if with_fcs:
-            body += struct.pack('<H', utils.crc_16(body))
+            pass
         return body
 
     def __init__(self, cid: int, payload: bytes) -> None:
