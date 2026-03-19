@@ -401,6 +401,8 @@ class PumpedPacketSink:
         self.packet_queue.put_nowait(packet)
 
     def start(self) -> None:
+
+        self.pump_task = asyncio.create_task(pump_packets())
         async def pump_packets():
             while True:
                 try:
@@ -412,8 +414,6 @@ class PumpedPacketSink:
                 except Exception:
                     logger.exception('exception while sending packet')
                     break
-
-        self.pump_task = asyncio.create_task(pump_packets())
 
     def close(self):
         if self.pump_task:
