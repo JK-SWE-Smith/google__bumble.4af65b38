@@ -154,7 +154,6 @@ class GenericAttributeProfileServiceProxy(gatt_client.ProfileServiceProxy):
     }
 
     def __init__(self, service_proxy: gatt_client.ServiceProxy) -> None:
-        self.service_proxy = service_proxy
 
         for uuid, attribute_name in self._CHARACTERISTICS.items():
             if characteristics := self.service_proxy.get_characteristics_by_uuid(uuid):
