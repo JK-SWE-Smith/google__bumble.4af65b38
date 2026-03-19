@@ -114,28 +114,10 @@ class AshaService(gatt.TemplateService):
             _logger.warning('HiSyncId should have a length of 8, got %d', len(hisyncid))
 
         self.hisyncid = bytes(hisyncid)
-        self.capability = capability
         self.device = device
         self.audio_out_data = b''
         self.psm = psm  # a non-zero psm is mainly for testing purpose
-        self.audio_sink = audio_sink
         self.protocol_version = protocol_version
-
-        self.read_only_properties_characteristic = gatt.Characteristic(
-            gatt.GATT_ASHA_READ_ONLY_PROPERTIES_CHARACTERISTIC,
-            gatt.Characteristic.Properties.READ,
-            gatt.Characteristic.READABLE,
-            struct.pack(
-                "<BB8sBH2sH",
-                protocol_version,
-                capability,
-                self.hisyncid,
-                feature_map,
-                render_delay_milliseconds,
-                b'\x00\x00',
-                supported_codecs,
-            ),
-        )
 
         self.audio_control_point_characteristic: gatt.Characteristic[bytes] = (
             gatt.Characteristic(
@@ -146,37 +128,11 @@ class AshaService(gatt.TemplateService):
                 gatt.CharacteristicValue(write=self._on_audio_control_point_write),
             )
         )
-        self.audio_status_characteristic = gatt.Characteristic(
-            gatt.GATT_ASHA_AUDIO_STATUS_CHARACTERISTIC,
-            gatt.Characteristic.Properties.READ | gatt.Characteristic.Properties.NOTIFY,
-            gatt.Characteristic.READABLE,
-            bytes([AudioStatus.OK]),
-        )
         self.volume_characteristic: gatt.Characteristic[bytes] = gatt.Characteristic(
             gatt.GATT_ASHA_VOLUME_CHARACTERISTIC,
             gatt.Characteristic.Properties.WRITE_WITHOUT_RESPONSE,
             gatt.Characteristic.WRITEABLE,
             gatt.CharacteristicValue(write=self._on_volume_write),
-        )
-
-        # let the server find a free PSM
-        self.psm = device.create_l2cap_server(
-            spec=l2cap.LeCreditBasedChannelSpec(psm=self.psm, max_credits=8),
-            handler=self._on_connection,
-        ).psm
-        self.le_psm_out_characteristic = gatt.Characteristic(
-            gatt.GATT_ASHA_LE_PSM_OUT_CHARACTERISTIC,
-            gatt.Characteristic.Properties.READ,
-            gatt.Characteristic.READABLE,
-            struct.pack('<H', self.psm),
-        )
-
-        characteristics = (
-            self.read_only_properties_characteristic,
-            self.audio_control_point_characteristic,
-            self.audio_status_characteristic,
-            self.volume_characteristic,
-            self.le_psm_out_characteristic,
         )
 
         super().__init__(characteristics)
@@ -194,54 +150,6 @@ class AshaService(gatt.TemplateService):
                 ]
             )
         )
-
-    # Handler for audio control commands
-    async def _on_audio_control_point_write(
-        self, connection: Connection, value: bytes
-    ) -> None:
-        _logger.debug(f'--- AUDIO CONTROL POINT Write:{value.hex()}')
-        opcode = value[0]
-        if opcode == OpCode.START:
-            # Start
-            self.active_codec = Codec(value[1])
-            self.audio_type = AudioType(value[2])
-            self.volume = value[3]
-            self.other_state = value[4]
-            _logger.debug(
-                f'### START: codec={self.active_codec.name}, '
-                f'audio_type={self.audio_type.name}, '
-                f'volume={self.volume}, '
-                f'other_state={self.other_state}'
-            )
-            self.emit(self.EVENT_STARTED)
-        elif opcode == OpCode.STOP:
-            _logger.debug('### STOP')
-            self.active_codec = None
-            self.audio_type = None
-            self.volume = None
-            self.other_state = None
-            self.emit(self.EVENT_STOPPED)
-        elif opcode == OpCode.STATUS:
-            _logger.debug('### STATUS: %s', PeripheralStatus(value[1]).name)
-
-        if self.connection is None and connection:
-            self.connection = connection
-
-            def on_disconnection(_reason) -> None:
-                self.connection = None
-                self.active_codec = None
-                self.audio_type = None
-                self.volume = None
-                self.other_state = None
-                self.emit(self.EVENT_DISCONNECTED)
-
-            connection.once('disconnection', on_disconnection)
-
-        # OPCODE_STATUS does not need audio status point update
-        if opcode != OpCode.STATUS:
-            await self.device.notify_subscribers(
-                self.audio_status_characteristic, force=True
-            )
 
     # Handler for volume control
     def _on_volume_write(self, connection: Connection, value: bytes) -> None:
