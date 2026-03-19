@@ -1041,7 +1041,6 @@ class Server:
         matching_services = {}
         for handle, service in self.service_records.items():
             for uuid in search_pattern.value:
-                found = False
                 for attribute in service:
                     if ServiceAttribute.is_uuid_in_value(uuid.value, attribute.value):
                         found = True
