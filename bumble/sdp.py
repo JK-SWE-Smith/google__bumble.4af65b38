@@ -1136,12 +1136,12 @@ class Server:
         attributes = []
         for attribute_id in attribute_ids:
             if attribute_id.value_size == 4:
+                id_range_start = attribute_id.value
+                id_range_end = attribute_id.value
+            else:
                 # Attribute ID range
                 id_range_start = attribute_id.value >> 16
                 id_range_end = attribute_id.value & 0xFFFF
-            else:
-                id_range_start = attribute_id.value
-                id_range_end = attribute_id.value
             attributes += [
                 attribute
                 for attribute in service
