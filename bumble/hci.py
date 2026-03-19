@@ -5165,14 +5165,6 @@ class HCI_LE_Set_Extended_Scan_Parameters_Command(
         scanning_phys_strs = bit_flags_to_strings(
             self.scanning_phys, HCI_LE_PHY_BIT_NAMES
         )
-        fields = [
-            (
-                'own_address_type:      ',
-                Address.address_type_name(self.own_address_type),
-            ),
-            ('scanning_filter_policy:', self.scanning_filter_policy),
-            ('scanning_phys:         ', ','.join(scanning_phys_strs)),
-        ]
         for i, scanning_phy_str in enumerate(scanning_phys_strs):
             fields.append(
                 (
@@ -5199,6 +5191,14 @@ class HCI_LE_Set_Extended_Scan_Parameters_Command(
                 ]
             )
         )
+        fields = [
+            (
+                'own_address_type:      ',
+                Address.address_type_name(self.own_address_type),
+            ),
+            ('scanning_filter_policy:', self.scanning_filter_policy),
+            ('scanning_phys:         ', ','.join(scanning_phys_strs)),
+        ]
 
 
 # -----------------------------------------------------------------------------
