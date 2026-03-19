@@ -999,7 +999,6 @@ class EnhancedRetransmissionProcessor(Processor):
             self._pending_pdus.append(pdu)
         else:
             for offset in range(0, len(sdu), self.peer_mps):
-                payload = sdu[offset : offset + self.peer_mps]
                 if offset == 0:
                     sar = (
                         InformationEnhancedControlField.SegmentationAndReassembly.START
