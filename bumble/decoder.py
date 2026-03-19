@@ -250,9 +250,9 @@ class G722Decoder:
         wd2 = 8 - (self._band[0].nb >> 11)
 
         if wd2 < 0:
-            wd3 = ILB[wd1] << -wd2
-        else:
             wd3 = ILB[wd1] >> wd2
+        else:
+            wd3 = ILB[wd1] << -wd2
 
         self._band[0].det = wd3 << 2
 
