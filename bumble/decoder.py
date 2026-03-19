@@ -199,15 +199,6 @@ class G722Decoder:
 
         return result_length
 
-    def update_decoded_result(
-        self, xout: int, byte_length: int, byte_array: bytearray
-    ) -> int:
-        result = (int)(xout >> 11)
-        bytes_result = result.to_bytes(2, 'little', signed=True)
-        byte_array[byte_length] = bytes_result[0]
-        byte_array[byte_length + 1] = bytes_result[1]
-        return byte_length + 2
-
     def lower_sub_band_decoder(self, lower_bits: int) -> int:
         """Lower sub-band decoder for last six bits."""
 
