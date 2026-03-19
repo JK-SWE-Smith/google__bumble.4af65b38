@@ -380,12 +380,6 @@ class L2CAP_Control_Frame:
         code, identifier, length = struct.unpack_from("<BBH", pdu)
 
         subclass = L2CAP_Control_Frame.classes.get(code)
-        if subclass is None:
-            instance = L2CAP_Control_Frame(identifier=identifier)
-            instance.payload = pdu[4:]
-            instance.code = CommandCode(code)
-            instance.name = instance.code.name
-            return instance
         frame = subclass(
             **hci.HCI_Object.dict_from_bytes(pdu, 4, subclass.fields),
             identifier=identifier,
