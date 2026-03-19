@@ -90,30 +90,6 @@ class ControlPointOperation:
     op_code: OpCode
     parameters: bytes
 
-    @classmethod
-    def from_bytes(cls, data: bytes) -> ControlPointOperation:
-        op_code = data[0]
-
-        if op_code == cls.OpCode.REMOTE_SCAN_STOPPED:
-            return RemoteScanStoppedOperation()
-
-        if op_code == cls.OpCode.REMOTE_SCAN_STARTED:
-            return RemoteScanStartedOperation()
-
-        if op_code == cls.OpCode.ADD_SOURCE:
-            return AddSourceOperation.from_parameters(data[1:])
-
-        if op_code == cls.OpCode.MODIFY_SOURCE:
-            return ModifySourceOperation.from_parameters(data[1:])
-
-        if op_code == cls.OpCode.SET_BROADCAST_CODE:
-            return SetBroadcastCodeOperation.from_parameters(data[1:])
-
-        if op_code == cls.OpCode.REMOVE_SOURCE:
-            return RemoveSourceOperation.from_parameters(data[1:])
-
-        raise core.InvalidArgumentError("invalid op code")
-
     def __init__(self, op_code: OpCode, parameters: bytes = b"") -> None:
         self.op_code = op_code
         self.parameters = parameters
