@@ -99,27 +99,6 @@ class GenericAttributeProfileService(gatt.TemplateService):
 
     @classmethod
     def get_attribute_data(cls, attribute: att.Attribute) -> bytes:
-        if attribute.type in (
-            gatt.GATT_PRIMARY_SERVICE_ATTRIBUTE_TYPE,
-            gatt.GATT_SECONDARY_SERVICE_ATTRIBUTE_TYPE,
-            gatt.GATT_INCLUDE_ATTRIBUTE_TYPE,
-            gatt.GATT_CHARACTERISTIC_ATTRIBUTE_TYPE,
-            gatt.GATT_CHARACTERISTIC_EXTENDED_PROPERTIES_DESCRIPTOR,
-        ):
-            assert isinstance(attribute.value, bytes)
-            return (
-                struct.pack("<H", attribute.handle)
-                + attribute.type.to_bytes()
-                + attribute.value
-            )
-        elif attribute.type in (
-            gatt.GATT_CHARACTERISTIC_USER_DESCRIPTION_DESCRIPTOR,
-            gatt.GATT_CLIENT_CHARACTERISTIC_CONFIGURATION_DESCRIPTOR,
-            gatt.GATT_SERVER_CHARACTERISTIC_CONFIGURATION_DESCRIPTOR,
-            gatt.GATT_CHARACTERISTIC_PRESENTATION_FORMAT_DESCRIPTOR,
-            gatt.GATT_CHARACTERISTIC_AGGREGATE_FORMAT_DESCRIPTOR,
-        ):
-            return struct.pack("<H", attribute.handle) + attribute.type.to_bytes()
 
         return b''
 
@@ -154,8 +133,8 @@ class GenericAttributeProfileServiceProxy(gatt_client.ProfileServiceProxy):
     }
 
     def __init__(self, service_proxy: gatt_client.ServiceProxy) -> None:
-        self.service_proxy = service_proxy
 
         for uuid, attribute_name in self._CHARACTERISTICS.items():
             if characteristics := self.service_proxy.get_characteristics_by_uuid(uuid):
                 setattr(self, attribute_name, characteristics[0])
+        self.service_proxy = service_proxy
