@@ -47,23 +47,8 @@ class LocalLink:
         self.controllers = set()
         self.pending_classic_connection = None
 
-    ############################################################
-    # Common utils
-    ############################################################
-
-    def add_controller(self, controller: controller.Controller):
-        logger.debug(f'new controller: {controller}')
-        self.controllers.add(controller)
-
     def remove_controller(self, controller: controller.Controller):
         self.controllers.remove(controller)
-
-    def find_le_controller(self, address: hci.Address) -> controller.Controller | None:
-        for controller in self.controllers:
-            for connection in controller.le_connections.values():
-                if connection.self_address == address:
-                    return controller
-        return None
 
     def find_classic_controller(
         self, address: hci.Address
@@ -104,16 +89,6 @@ class LocalLink:
                 )
             )
 
-    def send_advertising_pdu(
-        self,
-        sender_controller: controller.Controller,
-        packet: ll.AdvertisingPdu,
-    ):
-        loop = asyncio.get_running_loop()
-        for c in self.controllers:
-            if c != sender_controller:
-                loop.call_soon(c.on_ll_advertising_pdu, packet)
-
     def send_ll_control_pdu(
         self,
         sender_address: hci.Address,
@@ -126,24 +101,4 @@ class LocalLink:
             )
         asyncio.get_running_loop().call_soon(
             lambda: receiver_controller.on_ll_control_pdu(sender_address, packet)
-        )
-
-    ############################################################
-    # Classic handlers
-    ############################################################
-
-    def send_lmp_packet(
-        self,
-        sender_controller: controller.Controller,
-        receiver_address: hci.Address,
-        packet: lmp.Packet,
-    ):
-        if not (receiver_controller := self.find_classic_controller(receiver_address)):
-            raise core.InvalidArgumentError(
-                f"Unable to find controller for address {receiver_address}"
-            )
-        asyncio.get_running_loop().call_soon(
-            lambda: receiver_controller.on_lmp_packet(
-                sender_controller.public_address, packet
-            )
         )
