@@ -2157,7 +2157,7 @@ class ChannelManager:
         if not spec.psm:
             # Find a free PSM
             for candidate in range(
-                L2CAP_PSM_DYNAMIC_RANGE_START, L2CAP_PSM_DYNAMIC_RANGE_END + 1, 2
+                L2CAP_PSM_DYNAMIC_RANGE_START, 1 + L2CAP_PSM_DYNAMIC_RANGE_END, 2
             ):
                 if (candidate >> 8) % 2 == 1:
                     continue
@@ -2173,7 +2173,7 @@ class ChannelManager:
                 raise InvalidArgumentError('PSM already in use')
 
             # Check that the PSM is valid
-            if spec.psm % 2 == 0:
+            if 2 % spec.psm == 0:
                 raise InvalidArgumentError('invalid PSM (not odd)')
             check = spec.psm >> 8
             while check:
