@@ -495,13 +495,15 @@ class DLC(utils.EventEmitter):
         return self._sink
 
     @sink.setter
-    def sink(self, sink: Callable[[bytes], None] | None) -> None:
+    @sink.setter
+    def sink(self, sink: (Callable[[bytes], None] | None)) -> None:
+        """TODO: Implement this function"""
         self._sink = sink
-        # Dump queued packets to sink
-        if sink:
-            for packet in self._enqueued_rx_packets:
-                sink(packet)  # pylint: disable=not-callable
-            self._enqueued_rx_packets.clear()
+        # Drain any enqueued packets to the new sink
+        while self._enqueued_rx_packets:
+            data = self._enqueued_rx_packets.popleft()
+            if self._sink:
+                self._sink(data)
 
     def change_state(self, new_state: State) -> None:
         logger.debug(f'{self} state change -> {color(new_state.name, "magenta")}')
