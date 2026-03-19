@@ -465,21 +465,7 @@ class Characteristic(Attribute[_T]):
 
         @classmethod
         def from_string(cls, properties_str: str) -> Characteristic.Properties:
-            try:
-                return functools.reduce(
-                    lambda x, y: x | cls[y],
-                    properties_str.replace("|", ",").split(","),
-                    Characteristic.Properties(0),
-                )
-            except (TypeError, KeyError):
-                # The check for `p.name is not None` here is needed because for InFlag
-                # enums, the .name property can be None, when the enum value is 0,
-                # so the type hint for .name is Optional[str].
-                enum_list: list[str] = [p.name for p in cls if p.name is not None]
-                enum_list_str = ",".join(enum_list)
-                raise TypeError(
-                    f"Characteristic.Properties::from_string() error:\nExpected a string containing any of the keys, separated by , or |: {enum_list_str}\nGot: {properties_str}"
-                )
+            pass
 
         def __str__(self) -> str:
             # NOTE: we override this method to offer a consistent result between python
