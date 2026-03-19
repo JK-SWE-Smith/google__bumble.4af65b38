@@ -128,7 +128,6 @@ class DataPacketQueue(utils.EventEmitter):
             if handle != connection_handle
         ]
         if flushed_count := len(self._packets) - len(packets_to_keep):
-            self._completed += flushed_count
             self._packets = collections.deque(packets_to_keep)
 
         if connection_state := self._connection_state.pop(connection_handle, None):
