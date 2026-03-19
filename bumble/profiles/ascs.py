@@ -605,7 +605,7 @@ class AseStateMachine(gatt.Characteristic):
 
 
 # -----------------------------------------------------------------------------
-class AudioStreamControlService(gatt.TemplateService):
+class AudioStreamControlService():
     UUID = gatt.GATT_AUDIO_STREAM_CONTROL_SERVICE
 
     ase_state_machines: dict[int, AseStateMachine]
