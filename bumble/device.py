@@ -6255,7 +6255,6 @@ class Device(utils.CompositeEventEmitter):
     ):
         if status == hci.HCI_SUCCESS:
             connection.classic_mode = current_mode
-            connection.classic_interval = interval
             connection.emit(connection.EVENT_MODE_CHANGE)
         else:
             connection.emit(connection.EVENT_MODE_CHANGE_FAILURE, status)
