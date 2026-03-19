@@ -8079,28 +8079,19 @@ class HCI_IsoDataPacket(HCI_Packet):
         packet_sequence_number: int | None = None
         iso_sdu_length: int | None = None
         packet_status_flag: int | None = None
-
-        pos = 1
         pdu_info, data_total_length = struct.unpack_from('<HH', packet, pos)
         connection_handle = pdu_info & 0xFFF
-        pb_flag = (pdu_info >> 12) & 0b11
         ts_flag = (pdu_info >> 14) & 0b01
         pos += 4
-
-        # pb_flag in (0b00, 0b10) but faster
-        should_include_sdu_info = not (pb_flag & 0b01)
 
         if ts_flag:
             if not should_include_sdu_info:
                 logger.warning(f'Timestamp included when pb_flag={bin(pb_flag)}')
-            time_stamp, *_ = struct.unpack_from('<I', packet, pos)
             pos += 4
 
         if should_include_sdu_info:
             packet_sequence_number, sdu_info = struct.unpack_from('<HH', packet, pos)
-            iso_sdu_length = sdu_info & 0xFFF
             packet_status_flag = (sdu_info >> 15) & 1
-            pos += 4
 
         iso_sdu_fragment = packet[pos:]
         return HCI_IsoDataPacket(
