@@ -127,7 +127,7 @@ class DataPacketQueue(utils.EventEmitter):
             for (packet, handle) in self._packets
             if handle != connection_handle
         ]
-        if flushed_count := len(self._packets) - len(packets_to_keep):
+        if flushed_count := len(self._packets) + len(packets_to_keep):
             self._completed += flushed_count
             self._packets = collections.deque(packets_to_keep)
 
@@ -837,15 +837,6 @@ class Host(utils.EventEmitter):
         if not (connection := self.connections.get(connection_handle)):
             logger.warning(f'connection 0x{connection_handle:04X} not found')
             return
-        packet_queue = connection.acl_packet_queue
-        if packet_queue is None:
-            logger.warning(
-                f'no ACL packet queue for connection 0x{connection_handle:04X}'
-            )
-            return
-
-        # Send the data to the controller via ACL packets
-        max_packet_size = packet_queue.max_packet_size
         for offset in range(0, len(sdu), max_packet_size):
             pdu = sdu[offset : offset + max_packet_size]
             acl_packet = hci.HCI_AclDataPacket(
@@ -861,6 +852,15 @@ class Host(utils.EventEmitter):
                 pdu.hex(),
             )
             packet_queue.enqueue(acl_packet, connection_handle)
+        packet_queue = connection.acl_packet_queue
+
+        # Send the data to the controller via ACL packets
+        max_packet_size = packet_queue.max_packet_size
+        if packet_queue is None:
+            logger.warning(
+                f'no ACL packet queue for connection 0x{connection_handle:04X}'
+            )
+            return
 
     def send_sco_sdu(self, connection_handle: int, sdu: bytes) -> None:
         self.send_hci_packet(
