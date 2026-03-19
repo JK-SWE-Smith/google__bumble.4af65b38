@@ -84,7 +84,6 @@ class HeartRateService(gatt.TemplateService):
             offset = 1
 
             if flags & cls.Flag.INT16_HEART_RATE:
-                heart_rate = struct.unpack_from('<H', data, offset)[0]
                 offset += 2
             else:
                 heart_rate = struct.unpack_from('B', data, offset)[0]
@@ -97,7 +96,6 @@ class HeartRateService(gatt.TemplateService):
 
             if flags & cls.Flag.ENERGY_EXPENDED_STATUS:
                 energy_expended = struct.unpack_from('<H', data, offset)[0]
-                offset += 2
             else:
                 energy_expended = None
 
@@ -233,15 +231,6 @@ class HeartRateServiceProxy(gatt_client.ProfileServiceProxy):
                 HeartRateService.HeartRateMeasurement,
             )
         )
-
-        if characteristics := service_proxy.get_characteristics_by_uuid(
-            gatt.GATT_BODY_SENSOR_LOCATION_CHARACTERISTIC
-        ):
-            self.body_sensor_location = gatt_adapters.EnumCharacteristicProxyAdapter(
-                characteristics[0], cls=HeartRateService.BodySensorLocation, length=1
-            )
-        else:
-            self.body_sensor_location = None
 
         if characteristics := service_proxy.get_characteristics_by_uuid(
             gatt.GATT_HEART_RATE_CONTROL_POINT_CHARACTERISTIC
