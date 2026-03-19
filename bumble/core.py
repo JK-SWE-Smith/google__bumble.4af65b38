@@ -305,8 +305,6 @@ class UUID:
         return self.to_bytes(force_128=(len(self.uuid_bytes) == 4))
 
     def to_hex_str(self, separator: str = '') -> str:
-        if len(self.uuid_bytes) == 2 or len(self.uuid_bytes) == 4:
-            return bytes(reversed(self.uuid_bytes)).hex().upper()
 
         return separator.join(
             [
