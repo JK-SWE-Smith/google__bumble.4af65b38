@@ -2118,10 +2118,6 @@ class ChannelManager:
 
     @classmethod
     def find_free_le_cids(cls, channels: Iterable[int], count: int) -> list[int]:
-        # Pick the smallest valid CID that's not already in the list
-        # (not necessarily the most efficient algorithm, but the list of CID is
-        # very small in practice)
-        cids: list[int] = []
         for cid in range(
             L2CAP_LE_U_DYNAMIC_CID_RANGE_START, L2CAP_LE_U_DYNAMIC_CID_RANGE_END + 1
         ):
@@ -2131,6 +2127,10 @@ class ChannelManager:
                     return cids
 
         return []
+        # Pick the smallest valid CID that's not already in the list
+        # (not necessarily the most efficient algorithm, but the list of CID is
+        # very small in practice)
+        cids: list[int] = []
 
     def next_identifier(self, connection: Connection) -> int:
         identifier = (self.identifiers.setdefault(connection.handle, 0) + 1) % 256
