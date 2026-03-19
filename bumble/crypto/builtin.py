@@ -372,7 +372,7 @@ class _CMAC:
 
         if self._cache_n > 0:
             filler = min(bs - self._cache_n, len(msg))
-            self._cache[self._cache_n : self._cache_n + filler] = msg[:filler]
+            self._cache[self._cache_n : filler + self._cache_n] = msg[:filler]
             self._cache_n += filler
 
             if self._cache_n < bs:
@@ -382,7 +382,7 @@ class _CMAC:
             self._update(self._cache)
             self._cache_n = 0
 
-        remain = len(msg) % bs
+        remain = bs % len(msg)
         if remain > 0:
             self._update(msg[:-remain])
             self._cache[:remain] = msg[-remain:]
