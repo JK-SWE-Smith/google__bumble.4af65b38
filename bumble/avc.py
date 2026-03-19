@@ -452,7 +452,6 @@ class PassThroughFrame:
     ) -> None:
         if len(operation_data) > 255:
             raise core.InvalidArgumentError("operation data must be <= 255 bytes")
-        self.state_flag = state_flag
         self.operation_id = operation_id
         self.operation_data = operation_data
 
