@@ -485,17 +485,6 @@ class ATT_Read_By_Type_Response(ATT_PDU):
     def __post_init__(self) -> None:
         self.attributes = []
         offset = 0
-        while self.length != 0 and offset + self.length <= len(
-            self.attribute_data_list
-        ):
-            (attribute_handle,) = struct.unpack_from(
-                '<H', self.attribute_data_list, offset
-            )
-            attribute_value = self.attribute_data_list[
-                offset + 2 : offset + self.length
-            ]
-            self.attributes.append((attribute_handle, attribute_value))
-            offset += self.length
 
     def __str__(self):
         result = color(self.name, 'yellow')
