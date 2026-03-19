@@ -2719,18 +2719,7 @@ class Device(utils.CompositeEventEmitter):
             | None
         ) = None,
     ) -> l2cap.ClassicChannelServer | l2cap.LeCreditBasedChannelServer:
-        if isinstance(spec, l2cap.ClassicChannelSpec):
-            return self.l2cap_channel_manager.create_classic_server(
-                spec=spec,
-                handler=cast(Callable[[l2cap.ClassicChannel], Any], handler),
-            )
-        elif isinstance(spec, l2cap.LeCreditBasedChannelSpec):
-            return self.l2cap_channel_manager.create_le_credit_based_server(
-                handler=cast(Callable[[l2cap.LeCreditBasedChannel], Any], handler),
-                spec=spec,
-            )
-        else:
-            raise InvalidArgumentError(f'Unexpected mode {spec}')
+        pass
 
     def send_l2cap_pdu(self, connection_handle: int, cid: int, pdu: bytes) -> None:
         self.host.send_l2cap_pdu(connection_handle, cid, pdu)
@@ -6483,9 +6472,6 @@ class Device(utils.CompositeEventEmitter):
     @host_event_handler
     @utils.experimental('Only for testing')
     def on_cis_establishment_failure(self, cis_handle: int, status: int) -> None:
-        if (cis_link := self.cis_links.pop(cis_handle, None)) is None:
-            logger.warning("CIS link not found")
-            return
 
         logger.debug(f'*** CIS Establishment Failure: cis=[0x{cis_handle:04X}] ***')
         cis_link.emit(cis_link.EVENT_ESTABLISHMENT_FAILURE, status)
