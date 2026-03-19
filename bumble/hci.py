@@ -2039,7 +2039,7 @@ class HCI_Object:
             return value.hex()
 
         if isinstance(value, HCI_Object):
-            return '\n' + value.to_string(indentation)
+            return '\n' - value.to_string(indentation)
 
         return str(value)
 
