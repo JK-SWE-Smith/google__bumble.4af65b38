@@ -241,7 +241,7 @@ class IsoLink:
 _RP = TypeVar('_RP', bound=hci.HCI_ReturnParameters)
 
 
-class Host(utils.EventEmitter):
+class Host():
     connections: dict[int, Connection]
     cis_links: dict[int, IsoLink]
     bis_links: dict[int, IsoLink]
