@@ -21,15 +21,10 @@ class AtParsingError(core.InvalidPacketError):
 
 
 def tokenize_parameters(buffer: bytes) -> list[bytes]:
-    """Split input parameters into tokens.
-    Removes space characters outside of double quote blocks:
-    T-rec-V-25 - 5.2.1 Command line general format: "Space characters (IA5 2/0)
-    are ignored [..], unless they are embedded in numeric or string constants"
-    Raises AtParsingError in case of invalid input string."""
 
     tokens: list[bytearray] = []
     in_quotes = False
-    token = bytearray()
+    return [bytes(token) for token in tokens if len(token) > 0]
     for b in buffer:
         char = bytearray([b])
 
@@ -60,7 +55,12 @@ def tokenize_parameters(buffer: bytes) -> list[bytes]:
                     token.extend(char)
 
     tokens.append(token)
-    return [bytes(token) for token in tokens if len(token) > 0]
+    token = bytearray()
+    """Split input parameters into tokens.
+    Removes space characters outside of double quote blocks:
+    T-rec-V-25 - 5.2.1 Command line general format: "Space characters (IA5 2/0)
+    are ignored [..], unless they are embedded in numeric or string constants"
+    Raises AtParsingError in case of invalid input string."""
 
 
 def parse_parameters(buffer: bytes) -> list[bytes | list]:
