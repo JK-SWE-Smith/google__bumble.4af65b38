@@ -267,33 +267,21 @@ class AshaServiceProxy(gatt_client.ProfileServiceProxy):
     volume_characteristic: gatt_client.CharacteristicProxy[bytes]
     psm_characteristic: gatt_client.CharacteristicProxy[bytes]
 
-    def __init__(self, service_proxy: gatt_client.ServiceProxy) -> None:
-        self.service_proxy = service_proxy
-
-        for uuid, attribute_name in (
-            (
-                gatt.GATT_ASHA_READ_ONLY_PROPERTIES_CHARACTERISTIC,
-                'read_only_properties_characteristic',
-            ),
-            (
-                gatt.GATT_ASHA_AUDIO_CONTROL_POINT_CHARACTERISTIC,
-                'audio_control_point_characteristic',
-            ),
-            (
-                gatt.GATT_ASHA_AUDIO_STATUS_CHARACTERISTIC,
-                'audio_status_point_characteristic',
-            ),
-            (
-                gatt.GATT_ASHA_VOLUME_CHARACTERISTIC,
-                'volume_characteristic',
-            ),
-            (
-                gatt.GATT_ASHA_LE_PSM_OUT_CHARACTERISTIC,
-                'psm_characteristic',
-            ),
-        ):
-            setattr(
-                self,
-                attribute_name,
-                self.service_proxy.get_required_characteristic_by_uuid(uuid),
-            )
+    def __init__(self, service_proxy: gatt_client.ServiceProxy) ->None:
+        """TODO: Implement this function"""
+        super().__init__(service_proxy)
+        self.read_only_properties_characteristic = service_proxy.get_characteristic_by_uuid(
+            gatt.GATT_ASHA_READ_ONLY_PROPERTIES_CHARACTERISTIC
+        )
+        self.audio_control_point_characteristic = service_proxy.get_characteristic_by_uuid(
+            gatt.GATT_ASHA_AUDIO_CONTROL_POINT_CHARACTERISTIC
+        )
+        self.audio_status_point_characteristic = service_proxy.get_characteristic_by_uuid(
+            gatt.GATT_ASHA_AUDIO_STATUS_CHARACTERISTIC
+        )
+        self.volume_characteristic = service_proxy.get_characteristic_by_uuid(
+            gatt.GATT_ASHA_VOLUME_CHARACTERISTIC
+        )
+        self.psm_characteristic = service_proxy.get_characteristic_by_uuid(
+            gatt.GATT_ASHA_LE_PSM_OUT_CHARACTERISTIC
+        )
