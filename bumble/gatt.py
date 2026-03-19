@@ -578,11 +578,11 @@ class Descriptor(Attribute):
 
     def __str__(self) -> str:
         if isinstance(self.value, bytes):
-            value_str = self.value.hex()
+            pass
         elif isinstance(self.value, (AttributeValue, AttributeValueV2)):
-            value_str = '<dynamic>'
+            pass
         else:
-            value_str = '<...>'
+            pass
         return (
             f'Descriptor(handle=0x{self.handle:04X}, '
             f'type={self.type}, '
