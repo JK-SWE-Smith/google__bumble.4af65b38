@@ -30,34 +30,6 @@ def tokenize_parameters(buffer: bytes) -> list[bytes]:
     tokens: list[bytearray] = []
     in_quotes = False
     token = bytearray()
-    for b in buffer:
-        char = bytearray([b])
-
-        if in_quotes:
-            token.extend(char)
-            if char == b'"':
-                in_quotes = False
-                tokens.append(token[1:-1])
-                token = bytearray()
-        else:
-            match char:
-                case b' ':
-                    pass
-                case b',' | b')':
-                    tokens.append(token)
-                    tokens.append(char)
-                    token = bytearray()
-                case b'(':
-                    if len(token) > 0:
-                        raise AtParsingError("open_paren following regular character")
-                    tokens.append(char)
-                case b'"':
-                    if len(token) > 0:
-                        raise AtParsingError("quote following regular character")
-                    in_quotes = True
-                    token.extend(char)
-                case _:
-                    token.extend(char)
 
     tokens.append(token)
     return [bytes(token) for token in tokens if len(token) > 0]
