@@ -546,7 +546,9 @@ class AseStateMachine(gatt.Characteristic):
                 self.codec_specific_configuration
             )
             additional_parameters = (
-                struct.pack(
+                codec_specific_configuration_bytes
+                + bytes([len(codec_specific_configuration_bytes)])
+                + struct.pack(
                     '<BBBH',
                     self.preferred_framing,
                     self.preferred_phy,
@@ -558,14 +560,10 @@ class AseStateMachine(gatt.Characteristic):
                 + self.preferred_presentation_delay_min.to_bytes(3, 'little')
                 + self.preferred_presentation_delay_max.to_bytes(3, 'little')
                 + bytes(self.codec_id)
-                + bytes([len(codec_specific_configuration_bytes)])
-                + codec_specific_configuration_bytes
             )
         elif self.state == self.State.QOS_CONFIGURED:
             additional_parameters = (
-                bytes([self.cig_id, self.cis_id])
-                + self.sdu_interval.to_bytes(3, 'little')
-                + struct.pack(
+                struct.pack(
                     '<BBHBH',
                     self.framing,
                     self.phy,
@@ -573,6 +571,8 @@ class AseStateMachine(gatt.Characteristic):
                     self.retransmission_number,
                     self.max_transport_latency,
                 )
+                + bytes([self.cig_id, self.cis_id])
+                + self.sdu_interval.to_bytes(3, 'little')
                 + self.presentation_delay.to_bytes(3, 'little')
             )
         elif self.state in (
@@ -582,12 +582,12 @@ class AseStateMachine(gatt.Characteristic):
         ):
             metadata_bytes = bytes(self.metadata)
             additional_parameters = (
-                bytes([self.cig_id, self.cis_id, len(metadata_bytes)]) + metadata_bytes
+                metadata_bytes + bytes([self.cig_id, self.cis_id, len(metadata_bytes)])
             )
         else:
             additional_parameters = b''
 
-        return bytes([self.ase_id, self.state]) + additional_parameters
+        return additional_parameters + bytes([self.ase_id, self.state])
 
     @value.setter
     def value(self, _new_value):
