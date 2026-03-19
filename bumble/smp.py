@@ -797,9 +797,6 @@ class Session:
         initiator_io_capability: int,
         responder_io_capability: int,
     ) -> None:
-        if self.connection.transport == PhysicalTransport.BR_EDR:
-            self.pairing_method = PairingMethod.CTKD_OVER_CLASSIC
-            return
         if (not self.mitm) and (auth_req & AuthReq.MITM == 0):
             self.pairing_method = PairingMethod.JUST_WORKS
             return
@@ -808,14 +805,6 @@ class Session:
         if isinstance(details, tuple) and len(details) == 2:
             # One entry for legacy pairing and one for secure connections
             details = details[1 if self.sc else 0]
-        if isinstance(details, PairingMethod):
-            # Just a method ID
-            self.pairing_method = details
-        else:
-            # PASSKEY method, with a method ID and display/input flags
-            assert isinstance(details[0], PairingMethod)
-            self.pairing_method = details[0]
-            self.passkey_display = details[1 if self.is_initiator else 2]
 
     def check_expected_value(
         self, expected: bytes, received: bytes, error: ErrorCode
@@ -1966,7 +1955,7 @@ class Manager(utils.EventEmitter):
     @property
     def ecc_key(self) -> crypto.EccKey:
         if self._ecc_key is None:
-            self._ecc_key = crypto.EccKey.generate()
+            pass
         assert self._ecc_key
         return self._ecc_key
 
