@@ -103,9 +103,6 @@ class Server(utils.EventEmitter):
         self.indication_semaphores = defaultdict(lambda: asyncio.Semaphore(1))
         self.pending_confirmations = defaultdict(lambda: None)
 
-    def __str__(self) -> str:
-        return "\n".join(map(str, self.attributes))
-
     def register_eatt(
         self, spec: l2cap.LeCreditBasedChannelSpec | None = None
     ) -> l2cap.LeCreditBasedChannelServer:
@@ -132,14 +129,6 @@ class Server(utils.EventEmitter):
     def next_handle(self) -> int:
         return 1 + len(self.attributes)
 
-    def get_advertising_service_data(self) -> dict[att.Attribute, bytes]:
-        return {
-            attribute: data
-            for attribute in self.attributes
-            if isinstance(attribute, Service)
-            and (data := attribute.get_advertising_data())
-        }
-
     def get_attribute(self, handle: int) -> att.Attribute | None:
         attribute = self.attributes_by_handle.get(handle)
         if attribute:
@@ -164,18 +153,6 @@ class Server(utils.EventEmitter):
                 for attribute in self.attributes
                 if isinstance(attribute, group_type)
                 and attribute.handle <= handle <= attribute.end_group_handle
-            ),
-            None,
-        )
-
-    def get_service_attribute(self, service_uuid: core.UUID) -> Service | None:
-        return next(
-            (
-                attribute
-                for attribute in self.attributes
-                if attribute.type == GATT_PRIMARY_SERVICE_ATTRIBUTE_TYPE
-                and isinstance(attribute, Service)
-                and attribute.uuid == service_uuid
             ),
             None,
         )
@@ -302,10 +279,6 @@ class Server(utils.EventEmitter):
         service.end_group_handle = self.attributes[-1].handle
         self.services.append(service)
 
-    def add_services(self, services: Iterable[Service]) -> None:
-        for service in services:
-            self.add_service(service)
-
     def make_descriptor_value(
         self, characteristic: Characteristic
     ) -> att.AttributeValueV2:
@@ -386,47 +359,6 @@ class Server(utils.EventEmitter):
             ] + [bearer]
             for bearer in bearers:
                 await self._notify_single_subscriber(bearer, attribute, value, force)
-
-    async def _notify_single_subscriber(
-        self,
-        bearer: att.Bearer,
-        attribute: att.Attribute,
-        value: bytes | None,
-        force: bool,
-    ) -> None:
-        # Check if there's a subscriber
-        if not force:
-            subscribers = self.subscribers.get(bearer)
-            if not subscribers:
-                logger.debug('not notifying, no subscribers')
-                return
-            cccd = subscribers.get(attribute.handle)
-            if not cccd:
-                logger.debug(
-                    f'not notifying, no subscribers for handle {attribute.handle:04X}'
-                )
-                return
-            if len(cccd) != 2 or (cccd[0] & 0x01 == 0):
-                logger.debug(f'not notifying, cccd={cccd.hex()}')
-                return
-
-        # Get or encode the value
-        value = (
-            await attribute.read_value(bearer)
-            if value is None
-            else attribute.encode_value(value)
-        )
-
-        # Truncate if needed
-        if len(value) > bearer.att_mtu - 3:
-            value = value[: bearer.att_mtu - 3]
-
-        # Notify
-        notification = att.ATT_Handle_Value_Notification(
-            attribute_handle=attribute.handle, attribute_value=value
-        )
-        logger.debug(f'GATT Notify from server: {_bearer_id(bearer)} {notification}')
-        self.send_gatt_pdu(bearer, bytes(notification))
 
     async def indicate_subscriber(
         self,
@@ -553,11 +485,6 @@ class Server(utils.EventEmitter):
     ):
         return await self._notify_or_indicate_subscribers(True, attribute, value, force)
 
-    def on_disconnection(self, bearer: att.Bearer) -> None:
-        self.subscribers.pop(bearer, None)
-        self.indication_semaphores.pop(bearer, None)
-        self.pending_confirmations.pop(bearer, None)
-
     def on_gatt_pdu(self, bearer: att.Bearer, att_pdu: att.ATT_PDU) -> None:
         logger.debug(f'GATT Request to server: {_bearer_id(bearer)} {att_pdu}')
         handler_name = f'on_{att_pdu.name.lower()}'
@@ -618,23 +545,17 @@ class Server(utils.EventEmitter):
         )
         self.send_response(bearer, response)
 
-    def on_att_exchange_mtu_request(
-        self, bearer: att.Bearer, request: att.ATT_Exchange_MTU_Request
-    ):
-        '''
+    def on_att_exchange_mtu_request(self, bearer: att.Bearer, request: att.
+        ATT_Exchange_MTU_Request):
+        """
         See Bluetooth spec Vol 3, Part F - 3.4.2.1 Exchange MTU Request
-        '''
-        self.send_response(
-            bearer, att.ATT_Exchange_MTU_Response(server_rx_mtu=self.max_mtu)
-        )
+        """
+        # The server MTU is the minimum of the client's MTU and the server's maximum MTU
+        server_mtu = min(request.client_mtu, self.max_mtu)
 
-        # Compute the final MTU
-        if request.client_rx_mtu >= att.ATT_DEFAULT_MTU:
-            mtu = min(self.max_mtu, request.client_rx_mtu)
-
-            bearer.on_att_mtu_update(mtu)
-        else:
-            logger.warning('invalid client_rx_mtu received, MTU not changed')
+        # Send the response with the server's MTU
+        response = att.ATT_Exchange_MTU_Response(server_mtu=server_mtu)
+        self.send_response(bearer, response)
 
     def on_att_find_information_request(
         self, bearer: att.Bearer, request: att.ATT_Find_Information_Request
@@ -870,125 +791,6 @@ class Server(utils.EventEmitter):
         self.send_response(bearer, response)
 
     @utils.AsyncRunner.run_in_task()
-    async def on_att_read_blob_request(
-        self, bearer: att.Bearer, request: att.ATT_Read_Blob_Request
-    ):
-        '''
-        See Bluetooth spec Vol 3, Part F - 3.4.4.5 Read Blob Request
-        '''
-
-        response: att.ATT_PDU
-        if attribute := self.get_attribute(request.attribute_handle):
-            try:
-                value = await attribute.read_value(bearer)
-            except att.ATT_Error as error:
-                response = att.ATT_Error_Response(
-                    request_opcode_in_error=request.op_code,
-                    attribute_handle_in_error=request.attribute_handle,
-                    error_code=error.error_code,
-                )
-            else:
-                if request.value_offset > len(value):
-                    response = att.ATT_Error_Response(
-                        request_opcode_in_error=request.op_code,
-                        attribute_handle_in_error=request.attribute_handle,
-                        error_code=att.ATT_INVALID_OFFSET_ERROR,
-                    )
-                elif len(value) <= bearer.att_mtu - 1:
-                    response = att.ATT_Error_Response(
-                        request_opcode_in_error=request.op_code,
-                        attribute_handle_in_error=request.attribute_handle,
-                        error_code=att.ATT_ATTRIBUTE_NOT_LONG_ERROR,
-                    )
-                else:
-                    part_size = min(
-                        bearer.att_mtu - 1, len(value) - request.value_offset
-                    )
-                    response = att.ATT_Read_Blob_Response(
-                        part_attribute_value=value[
-                            request.value_offset : request.value_offset + part_size
-                        ]
-                    )
-        else:
-            response = att.ATT_Error_Response(
-                request_opcode_in_error=request.op_code,
-                attribute_handle_in_error=request.attribute_handle,
-                error_code=att.ATT_INVALID_HANDLE_ERROR,
-            )
-        self.send_response(bearer, response)
-
-    @utils.AsyncRunner.run_in_task()
-    async def on_att_read_by_group_type_request(
-        self, bearer: att.Bearer, request: att.ATT_Read_By_Group_Type_Request
-    ):
-        '''
-        See Bluetooth spec Vol 3, Part F - 3.4.4.9 Read by Group Type Request
-        '''
-        response: att.ATT_PDU
-        if request.attribute_group_type not in (
-            GATT_PRIMARY_SERVICE_ATTRIBUTE_TYPE,
-            GATT_SECONDARY_SERVICE_ATTRIBUTE_TYPE,
-        ):
-            response = att.ATT_Error_Response(
-                request_opcode_in_error=request.op_code,
-                attribute_handle_in_error=request.starting_handle,
-                error_code=att.ATT_UNSUPPORTED_GROUP_TYPE_ERROR,
-            )
-            self.send_response(bearer, response)
-            return
-
-        pdu_space_available = bearer.att_mtu - 2
-        attributes: list[tuple[int, int, bytes]] = []
-        for attribute in (
-            attribute
-            for attribute in self.attributes
-            if attribute.type == request.attribute_group_type
-            and attribute.handle >= request.starting_handle
-            and attribute.handle <= request.ending_handle
-            and pdu_space_available
-        ):
-            # No need to catch permission errors here, since these attributes
-            # must all be world-readable
-            attribute_value = await attribute.read_value(bearer)
-            # Check the attribute value size
-            max_attribute_size = min(bearer.att_mtu - 6, 251)
-            if len(attribute_value) > max_attribute_size:
-                # We need to truncate
-                attribute_value = attribute_value[:max_attribute_size]
-            if attributes and len(attributes[0][2]) != len(attribute_value):
-                # Not the same size as previous attributes, stop here
-                break
-
-            # Check if there is enough space
-            entry_size = 4 + len(attribute_value)
-            if pdu_space_available < entry_size:
-                break
-
-            # Add the attribute to the list
-            attributes.append(
-                (attribute.handle, attribute.end_group_handle, attribute_value)
-            )
-            pdu_space_available -= entry_size
-
-        if attributes:
-            attribute_data_list = [
-                struct.pack('<HH', handle, end_group_handle) + value
-                for handle, end_group_handle, value in attributes
-            ]
-            response = att.ATT_Read_By_Group_Type_Response(
-                length=len(attribute_data_list[0]),
-                attribute_data_list=b''.join(attribute_data_list),
-            )
-        else:
-            response = att.ATT_Error_Response(
-                request_opcode_in_error=request.op_code,
-                attribute_handle_in_error=request.starting_handle,
-                error_code=att.ATT_ATTRIBUTE_NOT_FOUND_ERROR,
-            )
-
-        self.send_response(bearer, response)
-
-    @utils.AsyncRunner.run_in_task()
     async def on_att_read_multiple_request(
         self, bearer: att.Bearer, request: att.ATT_Read_Multiple_Request
     ):
@@ -1074,56 +876,6 @@ class Server(utils.EventEmitter):
         response = att.ATT_Read_Multiple_Variable_Response(
             length_value_tuple_list=length_value_tuple_list
         )
-        self.send_response(bearer, response)
-
-    @utils.AsyncRunner.run_in_task()
-    async def on_att_write_request(
-        self, bearer: att.Bearer, request: att.ATT_Write_Request
-    ):
-        '''
-        See Bluetooth spec Vol 3, Part F - 3.4.5.1 Write Request
-        '''
-
-        # Check that the attribute exists
-        attribute = self.get_attribute(request.attribute_handle)
-        if attribute is None:
-            self.send_response(
-                bearer,
-                att.ATT_Error_Response(
-                    request_opcode_in_error=request.op_code,
-                    attribute_handle_in_error=request.attribute_handle,
-                    error_code=att.ATT_INVALID_HANDLE_ERROR,
-                ),
-            )
-            return
-
-        # TODO: check permissions
-
-        # Check the request parameters
-        if len(request.attribute_value) > GATT_MAX_ATTRIBUTE_VALUE_SIZE:
-            self.send_response(
-                bearer,
-                att.ATT_Error_Response(
-                    request_opcode_in_error=request.op_code,
-                    attribute_handle_in_error=request.attribute_handle,
-                    error_code=att.ATT_INVALID_ATTRIBUTE_LENGTH_ERROR,
-                ),
-            )
-            return
-
-        response: att.ATT_PDU
-        try:
-            # Accept the value
-            await attribute.write_value(bearer, request.attribute_value)
-        except att.ATT_Error as error:
-            response = att.ATT_Error_Response(
-                request_opcode_in_error=request.op_code,
-                attribute_handle_in_error=request.attribute_handle,
-                error_code=error.error_code,
-            )
-        else:
-            # Done
-            response = att.ATT_Write_Response()
         self.send_response(bearer, response)
 
     @utils.AsyncRunner.run_in_task()
