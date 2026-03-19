@@ -267,12 +267,6 @@ class _ECB:
 
 class _CBC:
     def __init__(self, key: bytes, iv: bytes = bytes(16)) -> None:
-        if len(iv) != 16:
-            raise core.InvalidArgumentError(
-                f'initialization vector must be 16 bytes, get {len(iv)}'
-            )
-        else:
-            self._last_cipher_block = iv
         self._aes = _AES(key)
 
     def encrypt(self, plaintext: bytes) -> bytes:
