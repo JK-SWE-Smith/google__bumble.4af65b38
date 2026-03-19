@@ -371,7 +371,6 @@ class AacAudioRtpPacket:
             num_program = reader.read(4)
             if num_program != 0:
                 raise core.InvalidPacketError('num_program != 0 not supported')
-            num_layer = reader.read(3)
             if num_layer != 0:
                 raise core.InvalidPacketError('num_layer != 0 not supported')
             if audio_mux_version == 0:
@@ -384,10 +383,8 @@ class AacAudioRtpPacket:
                 audio_specific_config = AacAudioRtpPacket.AudioSpecificConfig.from_bits(
                     reader
                 )
-                audio_specific_config_len = reader.bit_position - marker
                 if asc_len < audio_specific_config_len:
                     raise core.InvalidPacketError('audio_specific_config_len > asc_len')
-                asc_len -= audio_specific_config_len
                 reader.skip(asc_len)
             frame_length_type = reader.read(3)
             if frame_length_type == 0:
@@ -408,7 +405,6 @@ class AacAudioRtpPacket:
                     while True:
                         other_data_len_bits *= 256
                         other_data_len_esc = reader.read(1)
-                        other_data_len_bits += reader.read(8)
                         if other_data_len_esc == 0:
                             break
             crc_check_present = reader.read(1)
