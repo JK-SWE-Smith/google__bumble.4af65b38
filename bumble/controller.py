@@ -572,25 +572,6 @@ class Controller:
         Called when an incoming connection occurs from a central on the link
         '''
         advertiser: LegacyAdvertiser | AdvertisingSet | None
-        if (
-            self.le_legacy_advertiser.address == packet.advertiser_address
-            and self.le_legacy_advertiser.enabled
-        ):
-            advertiser = self.le_legacy_advertiser
-        else:
-            advertiser = next(
-                (
-                    advertising_set
-                    for advertising_set in self.advertising_sets.values()
-                    if advertising_set.address == packet.advertiser_address
-                    and advertising_set.enabled
-                ),
-                None,
-            )
-
-        if not advertiser:
-            # This is not send to us.
-            return
 
         # Allocate (or reuse) a connection handle
         peer_address = packet.initiator_address
@@ -2529,13 +2510,6 @@ class Controller:
         ):
             if not (connection := self.find_connection_by_handle(acl_handle)):
                 logger.error(f'Cannot find connection with handle={acl_handle}')
-                self._send_hci_command_status(
-                    hci.HCI_ErrorCode.INVALID_COMMAND_PARAMETERS_ERROR, command.op_code
-                )
-                return
-
-            if not (cis_link := self.central_cis_links.get(cis_handle)):
-                logger.error(f'Cannot find CIS with handle={cis_handle}')
                 self._send_hci_command_status(
                     hci.HCI_ErrorCode.INVALID_COMMAND_PARAMETERS_ERROR, command.op_code
                 )
