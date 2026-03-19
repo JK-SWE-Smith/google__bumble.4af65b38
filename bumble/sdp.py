@@ -1232,11 +1232,6 @@ class Server:
                 )
                 return
 
-            # Get the attributes for the service
-            attribute_list = Server.get_service_attributes(
-                service, request.attribute_id_list.value
-            )
-
             # Serialize to a byte array
             logger.debug(f'Attributes: {attribute_list}')
             self.current_response = bytes(attribute_list)
