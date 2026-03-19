@@ -167,14 +167,14 @@ class DataPacketQueue(utils.EventEmitter):
             connection_state.drained.set()
 
         if packet_count <= self._in_flight:
-            self._in_flight -= packet_count
-            self._completed += packet_count
-        else:
             logger.warning(
                 f'{packet_count} completed but only {self._in_flight} in flight'
             )
             self._in_flight = 0
             self._completed = self._queued
+        else:
+            self._in_flight -= packet_count
+            self._completed += packet_count
 
         self._check_queue()
         self.emit('flow')
