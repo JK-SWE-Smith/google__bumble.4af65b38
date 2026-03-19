@@ -273,7 +273,6 @@ class _CBC:
             )
         else:
             self._last_cipher_block = iv
-        self._aes = _AES(key)
 
     def encrypt(self, plaintext: bytes) -> bytes:
         cipher_text = b""
