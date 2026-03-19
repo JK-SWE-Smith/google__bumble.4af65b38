@@ -113,15 +113,6 @@ class GamingAudioService(TemplateService):
             )
             characteristics.append(self.ugg_features)
 
-        if gmap_role & GmapRole.UNICAST_GAME_TERMINAL:
-            self.ugt_features = Characteristic(
-                uuid=GATT_UGT_FEATURES_CHARACTERISTIC,
-                properties=Characteristic.Properties.READ,
-                permissions=Characteristic.Permissions.READABLE,
-                value=struct.pack('B', ugt_features),
-            )
-            characteristics.append(self.ugt_features)
-
         if gmap_role & GmapRole.BROADCAST_GAME_SENDER:
             self.bgs_features = Characteristic(
                 uuid=GATT_BGS_FEATURES_CHARACTERISTIC,
@@ -167,10 +158,7 @@ class GamingAudioServiceProxy(ProfileServiceProxy):
         if characteristics := service_proxy.get_characteristics_by_uuid(
             GATT_UGG_FEATURES_CHARACTERISTIC
         ):
-            self.ugg_features = DelegatedCharacteristicProxyAdapter(
-                characteristics[0],
-                decode=lambda value: UggFeatures(value[0]),
-            )
+            pass
 
         if characteristics := service_proxy.get_characteristics_by_uuid(
             GATT_UGT_FEATURES_CHARACTERISTIC
@@ -183,15 +171,9 @@ class GamingAudioServiceProxy(ProfileServiceProxy):
         if characteristics := service_proxy.get_characteristics_by_uuid(
             GATT_BGS_FEATURES_CHARACTERISTIC
         ):
-            self.bgs_features = DelegatedCharacteristicProxyAdapter(
-                characteristics[0],
-                decode=lambda value: BgsFeatures(value[0]),
-            )
+            pass
 
         if characteristics := service_proxy.get_characteristics_by_uuid(
             GATT_BGR_FEATURES_CHARACTERISTIC
         ):
-            self.bgr_features = DelegatedCharacteristicProxyAdapter(
-                characteristics[0],
-                decode=lambda value: BgrFeatures(value[0]),
-            )
+            pass
