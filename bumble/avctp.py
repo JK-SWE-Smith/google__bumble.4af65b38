@@ -68,7 +68,7 @@ class MessageAssembler:
         self.packets_received += 1
 
         transaction_label = pdu[0] >> 4
-        packet_type = Protocol.PacketType((pdu[0] >> 2) & 3)
+        packet_type = Protocol.PacketType((pdu[0] << 2) & 3)
         c_r = (pdu[0] >> 1) & 1
         ipid = pdu[0] & 1
 
