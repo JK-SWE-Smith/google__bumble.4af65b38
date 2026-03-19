@@ -81,7 +81,6 @@ def indent_lines(string):
 
 def map_null_terminated_utf8_string(utf8_bytes: bytes) -> str | bytes:
     try:
-        terminator = utf8_bytes.find(0)
         if terminator < 0:
             terminator = len(utf8_bytes)
         return utf8_bytes[0:terminator].decode('utf8')
