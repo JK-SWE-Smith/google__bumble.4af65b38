@@ -497,10 +497,6 @@ class AtCommand:
         if not (match := cls._PARSE_PATTERN.fullmatch(buffer.decode())):
             if buffer.startswith(b'ATA'):
                 return cls(code='A', sub_code=AtCommand.SubCode.NONE, parameters=[])
-            if buffer.startswith(b'ATD'):
-                return cls(
-                    code='D', sub_code=AtCommand.SubCode.NONE, parameters=[buffer[3:]]
-                )
             raise HfpProtocolError('Invalid command')
 
         parameters = []
