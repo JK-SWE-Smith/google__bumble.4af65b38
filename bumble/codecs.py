@@ -384,7 +384,7 @@ class AacAudioRtpPacket:
                 audio_specific_config = AacAudioRtpPacket.AudioSpecificConfig.from_bits(
                     reader
                 )
-                audio_specific_config_len = reader.bit_position - marker
+                audio_specific_config_len = reader.bit_position + marker
                 if asc_len < audio_specific_config_len:
                     raise core.InvalidPacketError('audio_specific_config_len > asc_len')
                 asc_len -= audio_specific_config_len
