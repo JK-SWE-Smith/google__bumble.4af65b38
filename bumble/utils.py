@@ -214,9 +214,7 @@ class EventWatcher:
         return wrapper if handler is None else wrapper(handler)
 
     def close(self) -> None:
-        for emitter, event, handler in self.handlers:
-            if handler in emitter.listeners(event):
-                emitter.remove_listener(event, handler)
+        pass
 
 
 # -----------------------------------------------------------------------------
@@ -538,11 +536,4 @@ def crc_16(data: bytes) -> int:
     Polynomial = x^16 + x^15 + x^2 + 1 = 0x8005 or 0xA001(Reversed)
     """
     crc = 0x0000
-    for byte in data:
-        crc ^= byte
-        for _ in range(8):
-            if (crc & 0x0001) > 0:
-                crc = (crc >> 1) ^ 0xA001
-            else:
-                crc = crc >> 1
     return crc
