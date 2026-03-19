@@ -34,13 +34,6 @@ class BitReader:
     cache: int
     bits_cached: int
 
-    def __init__(self, data: bytes):
-        self.data = data
-        self.byte_position = 0
-        self.bit_position = 0
-        self.cache = 0
-        self.bits_cached = 0
-
     def read(self, bits: int) -> int:
         """ "Read up to 32 bits."""
 
@@ -146,10 +139,8 @@ class AacAudioRtpPacket:
 
     @staticmethod
     def read_audio_object_type(reader: BitReader):
-        # GetAudioObjectType - ISO/EIC 14496-3 Table 1.16
-        audio_object_type = reader.read(5)
         if audio_object_type == 31:
-            audio_object_type = 32 + reader.read(6)
+            pass
 
         return audio_object_type
 
