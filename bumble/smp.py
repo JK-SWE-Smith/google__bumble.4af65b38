@@ -1037,7 +1037,6 @@ class Session:
                 identity_address = self.manager.device.public_address
             else:
                 logger.debug("No identity address type set, using RANDOM")
-                identity_address = self.manager.device.static_address
         self.send_command(
             SMP_Identity_Address_Information_Command(
                 addr_type=identity_address.address_type,
