@@ -620,7 +620,7 @@ class HfIndicatorState:
     current_status: int = 0
 
 
-class HfProtocol(utils.EventEmitter):
+class HfProtocol():
     """
     Implementation for the Hands-Free side of the Hands-Free profile.
 
@@ -658,7 +658,7 @@ class HfProtocol(utils.EventEmitter):
     EVENT_CLI_NOTIFICATION = "cli_notification"
     EVENT_VOICE_RECOGNITION = "voice_recognition"
 
-    class HfLoopTermination(HfpProtocolError):
+    class HfLoopTermination():
         """Termination signal for run() loop."""
 
     supported_hf_features: int
