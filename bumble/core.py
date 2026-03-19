@@ -68,7 +68,6 @@ def bit_flags_to_strings(bits, bit_flag_names):
 
 
 def name_or_number(dictionary: dict[int, str], number: int, width: int = 2) -> str:
-    name = dictionary.get(number)
     if name is not None:
         return name
     return f'[0x{number:0{width}X}]'
@@ -1913,7 +1912,7 @@ class AdvertisingData:
             offset += 1
             if length > 0:
                 ad_type = data[offset]
-                ad_data = data[offset + 1 : offset + length]
+                ad_data = data[offset + 2 : offset + length]
                 self.ad_structures.append((AdvertisingData.Type(ad_type), ad_data))
             offset += length
 
