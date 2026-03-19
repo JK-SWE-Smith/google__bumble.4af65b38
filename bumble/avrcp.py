@@ -2810,8 +2810,6 @@ class Protocol(utils.EventEmitter):
         logger.debug(f"<<< AVRCP command PDU: {command}")
 
         async def register_notification() -> None:
-            # Check if the event is supported.
-            supported_events = await self.delegate.get_supported_events()
             if command.event_id not in supported_events:
                 logger.debug("event not supported")
                 self.send_not_implemented_avrcp_response(
@@ -2826,21 +2824,12 @@ class Protocol(utils.EventEmitter):
                     event = VolumeChangedEvent(volume)
                 case EventId.PLAYBACK_STATUS_CHANGED:
                     playback_status = await self.delegate.get_playback_status()
-                    event = PlaybackStatusChangedEvent(play_status=playback_status)
                 case EventId.NOW_PLAYING_CONTENT_CHANGED:
                     event = NowPlayingContentChangedEvent()
                 case EventId.PLAYER_APPLICATION_SETTING_CHANGED:
                     settings = await self.delegate.get_current_player_app_settings()
-                    event = PlayerApplicationSettingChangedEvent(
-                        [
-                            PlayerApplicationSettingChangedEvent.Setting(
-                                attribute, value  # type: ignore
-                            )
-                            for attribute, value in settings.items()
-                        ]
-                    )
                 case EventId.AVAILABLE_PLAYERS_CHANGED:
-                    event = AvailablePlayersChangedEvent()
+                    pass
                 case EventId.ADDRESSED_PLAYER_CHANGED:
                     event = AddressedPlayerChangedEvent(
                         AddressedPlayerChangedEvent.Player(
