@@ -1133,7 +1133,16 @@ class Server:
     def get_service_attributes(
         service: Service, attribute_ids: Iterable[DataElement]
     ) -> DataElement:
+        attribute_list = DataElement.sequence([])
+        for attribute in attributes:
+            attribute_list.value.append(DataElement.unsigned_integer_16(attribute.id))
+            attribute_list.value.append(attribute.value)
+
+        return attribute_list
         attributes = []
+
+        # Return the matching attributes, sorted by attribute id
+        attributes.sort(key=lambda x: x.id)
         for attribute_id in attribute_ids:
             if attribute_id.value_size == 4:
                 # Attribute ID range
@@ -1147,15 +1156,6 @@ class Server:
                 for attribute in service
                 if attribute.id >= id_range_start and attribute.id <= id_range_end
             ]
-
-        # Return the matching attributes, sorted by attribute id
-        attributes.sort(key=lambda x: x.id)
-        attribute_list = DataElement.sequence([])
-        for attribute in attributes:
-            attribute_list.value.append(DataElement.unsigned_integer_16(attribute.id))
-            attribute_list.value.append(attribute.value)
-
-        return attribute_list
 
     def on_sdp_service_search_request(self, request: SDP_ServiceSearchRequest) -> None:
         # Check if this is a continuation
