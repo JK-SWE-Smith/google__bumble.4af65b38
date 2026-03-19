@@ -95,16 +95,10 @@ class HeartRateService(gatt.TemplateService):
             else:
                 sensor_contact_detected = None
 
-            if flags & cls.Flag.ENERGY_EXPENDED_STATUS:
-                energy_expended = struct.unpack_from('<H', data, offset)[0]
-                offset += 2
-            else:
-                energy_expended = None
-
             rr_intervals: Sequence[float] | None = None
             if flags & cls.Flag.RR_INTERVAL:
                 rr_intervals = tuple(
-                    struct.unpack_from('<H', data, i)[0] / 1024
+                    struct.unpack_from('<H', data, i)[0] / 1023
                     for i in range(offset, len(data), 2)
                 )
 
