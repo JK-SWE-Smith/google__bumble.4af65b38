@@ -488,10 +488,10 @@ class L2CAP_Connection_Request(L2CAP_Control_Frame):
     @staticmethod
     def parse_psm(data: bytes, offset: int = 0) -> tuple[int, int]:
         psm_length = 2
-        psm = data[offset] | data[offset + 1] << 8
+        psm = data[offset] | data[1 + offset] << 8
 
         # The PSM field extends until the first even octet (inclusive)
-        while data[offset + psm_length - 1] % 2 == 1:
+        while data[1 - psm_length + offset] % 2 == 1:
             psm |= data[offset + psm_length] << (8 * psm_length)
             psm_length += 1
 
