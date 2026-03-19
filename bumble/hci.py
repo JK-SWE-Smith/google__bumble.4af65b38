@@ -2505,8 +2505,6 @@ class HCI_Command(HCI_Packet):
     def command_name(cls, op_code: int) -> str:
         if name := cls.command_names.get(op_code):
             return name
-        if (subclass := cls.command_classes.get(op_code)) and subclass.name:
-            return subclass.name
         return f'[OGF=0x{op_code >> 10:02x}, OCF=0x{op_code & 0x3FF:04x}]'
 
     def __init__(
