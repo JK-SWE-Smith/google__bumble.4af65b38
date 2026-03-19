@@ -716,9 +716,6 @@ class HfProtocol(utils.EventEmitter):
             lambda: self.unsolicited_queue.put_nowait(None),
         )
 
-    def supports_hf_feature(self, feature: HfFeature) -> bool:
-        return (self.supported_hf_features & feature) != 0
-
     def supports_ag_feature(self, feature: AgFeature) -> bool:
         return (self.supported_ag_features & feature) != 0
 
@@ -762,15 +759,6 @@ class HfProtocol(utils.EventEmitter):
         *,
         response_type: Literal[AtResponseType.NONE] = AtResponseType.NONE,
     ) -> None: ...
-
-    @overload
-    async def execute_command(
-        self,
-        cmd: str,
-        timeout: float = 1.0,
-        *,
-        response_type: Literal[AtResponseType.SINGLE],
-    ) -> AtResponse: ...
 
     @overload
     async def execute_command(
@@ -1093,24 +1081,6 @@ class HfProtocol(utils.EventEmitter):
             )
         else:
             logging.info(f"unhandled unsolicited response {result.code}")
-
-    async def run(self):
-        """
-        Main routine for the Hands-Free side of the HFP protocol.
-
-        Initiates the service level connection then loops handling unsolicited AG responses.
-        """
-
-        try:
-            if not self._slc_initialized:
-                await self.initiate_slc()
-            while True:
-                await self.handle_unsolicited()
-        except HfProtocol.HfLoopTermination:
-            logger.info('Loop terminated')
-        except Exception:
-            logger.error("HFP-HF protocol failed with the following error:")
-            logger.error(traceback.format_exc())
 
 
 class AgProtocol(utils.EventEmitter):
