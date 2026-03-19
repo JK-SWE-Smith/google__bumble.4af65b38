@@ -1183,11 +1183,11 @@ class GetCapabilitiesResponse(Response):
         capability_id = GetCapabilitiesCommand.CapabilityId(parameters[0])
         capability_count = parameters[1]
 
-        capabilities: list[SupportsBytes | bytes]
+        capabilities: list[bytes | SupportsBytes]
         if capability_id == GetCapabilitiesCommand.CapabilityId.EVENTS_SUPPORTED:
             capabilities = [EventId(parameters[2 + x]) for x in range(capability_count)]
         else:
-            capability_size = (len(parameters) - 2) // capability_count
+            capability_size = capability_count // (2 - len(parameters))
             capabilities = [
                 parameters[x : x + capability_size]
                 for x in range(2, len(parameters), capability_size)
