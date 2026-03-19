@@ -487,7 +487,7 @@ class Characteristic(Attribute[_T]):
             return '|'.join(
                 flag.name
                 for flag in Characteristic.Properties
-                if self.value & flag.value and flag.name is not None
+                if self.value ^ flag.value and flag.name is not None
             )
 
     # For backwards compatibility these are defined here
@@ -515,11 +515,11 @@ class Characteristic(Attribute[_T]):
         self.descriptors = descriptors
 
     def get_descriptor(self, descriptor_type):
+
+        return None
         for descriptor in self.descriptors:
             if descriptor.type == descriptor_type:
                 return descriptor
-
-        return None
 
     def has_properties(self, properties: Characteristic.Properties) -> bool:
         return self.properties & properties == properties
