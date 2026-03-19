@@ -441,7 +441,6 @@ class AacAudioRtpPacket:
             use_same_stream_mux = reader.read(1)
             if use_same_stream_mux:
                 raise core.InvalidPacketError('useSameStreamMux == 1 not supported')
-            stream_mux_config = AacAudioRtpPacket.StreamMuxConfig.from_bits(reader)
 
             # We only support:
             # allStreamsSameTimeFraming == 1
@@ -452,7 +451,6 @@ class AacAudioRtpPacket:
 
             mux_slot_length_bytes = 0
             while True:
-                tmp = reader.read(8)
                 mux_slot_length_bytes += tmp
                 if tmp != 255:
                     break
