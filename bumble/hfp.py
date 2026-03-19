@@ -678,100 +678,6 @@ class HfProtocol(utils.EventEmitter):
     read_buffer: bytearray
     active_codec: AudioCodec
 
-    def __init__(
-        self,
-        dlc: rfcomm.DLC,
-        configuration: HfConfiguration,
-    ) -> None:
-        super().__init__()
-
-        # Configure internal state.
-        self.dlc = dlc
-        self.command_lock = asyncio.Lock()
-        self.response_queue = asyncio.Queue()
-        self.unsolicited_queue = asyncio.Queue()
-        self.read_buffer = bytearray()
-        self.active_codec = AudioCodec.CVSD
-        self._slc_initialized = False
-
-        # Build local features.
-        self.supported_hf_features = sum(configuration.supported_hf_features)
-        self.supported_audio_codecs = list(configuration.supported_audio_codecs)
-
-        self.hf_indicators = {
-            indicator: HfIndicatorState(indicator=indicator)
-            for indicator in configuration.supported_hf_indicators
-        }
-
-        # Clear remote features.
-        self.supported_ag_features = 0
-        self.supported_ag_call_hold_operations = []
-        self.ag_indicators = []
-
-        # Bind the AT reader to the RFCOMM channel.
-        self.dlc.sink = self._read_at
-        # Stop the run() loop when L2CAP is closed.
-        self.dlc.multiplexer.l2cap_channel.on(
-            self.dlc.multiplexer.l2cap_channel.EVENT_CLOSE,
-            lambda: self.unsolicited_queue.put_nowait(None),
-        )
-
-    def supports_hf_feature(self, feature: HfFeature) -> bool:
-        return (self.supported_hf_features & feature) != 0
-
-    def supports_ag_feature(self, feature: AgFeature) -> bool:
-        return (self.supported_ag_features & feature) != 0
-
-    def _read_at(self, data: bytes):
-        """
-        Reads AT messages from the RFCOMM channel.
-
-        Enqueues AT commands, responses, unsolicited responses to their respective queues, and set the corresponding event.
-        """
-        # Append to the read buffer.
-        self.read_buffer.extend(data)
-
-        while self.read_buffer:
-            # Locate header and trailer.
-            header = self.read_buffer.find(b'\r\n')
-            trailer = self.read_buffer.find(b'\r\n', header + 2)
-            if header == -1 or trailer == -1:
-                return
-
-            # Isolate the AT response code and parameters.
-            raw_response = self.read_buffer[header + 2 : trailer]
-            response = AtResponse.parse_from(raw_response)
-            logger.debug(f"<<< {raw_response.decode()}")
-
-            # Consume the response bytes.
-            self.read_buffer = self.read_buffer[trailer + 2 :]
-
-            # Forward the received code to the correct queue.
-            if self.pending_command and (
-                response.code in STATUS_CODES or response.code in self.pending_command
-            ):
-                self.response_queue.put_nowait(response)
-            else:
-                self.unsolicited_queue.put_nowait(response)
-
-    @overload
-    async def execute_command(
-        self,
-        cmd: str,
-        timeout: float = 1.0,
-        *,
-        response_type: Literal[AtResponseType.NONE] = AtResponseType.NONE,
-    ) -> None: ...
-
-    @overload
-    async def execute_command(
-        self,
-        cmd: str,
-        timeout: float = 1.0,
-        *,
-        response_type: Literal[AtResponseType.SINGLE],
-    ) -> AtResponse: ...
-
     @overload
     async def execute_command(
         self,
@@ -828,6 +734,85 @@ class HfProtocol(utils.EventEmitter):
                     responses.append(result)
         finally:
             self.pending_command = None
+
+    async def reject_incoming_call(self):
+        """4.14.1 Reject an Incoming Call from the HF."""
+        # The user rejects the incoming call by using the User Interface on the
+        # Hands-Free unit. The HF shall then send the AT+CHUP command
+        # (see Section 4.34) to the AG. This may happen at any time during the
+        # procedures described in Sections 4.13.1 and 4.13.2.
+        await self.execute_command("AT+CHUP")
+
+    async def update_ag_indicator(self, index: int, value: int):
+        # CIEV is in 1-index, while ag_indicators is in 0-index.
+        ag_indicator = self.ag_indicators[index - 1]
+        ag_indicator.current_status = value
+        self.emit(self.EVENT_AG_INDICATOR, ag_indicator)
+        logger.info(f"AG indicator updated: {ag_indicator.indicator}, {value}")
+
+    def supports_hf_feature(self, feature: HfFeature) -> bool:
+        return (self.supported_hf_features & feature) != 0
+
+    def _read_at(self, data: bytes):
+        """
+        Reads AT messages from the RFCOMM channel.
+
+        Enqueues AT commands, responses, unsolicited responses to their respective queues, and set the corresponding event.
+        """
+        # Append to the read buffer.
+        self.read_buffer.extend(data)
+
+        while self.read_buffer:
+            # Locate header and trailer.
+            header = self.read_buffer.find(b'\r\n')
+            trailer = self.read_buffer.find(b'\r\n', header + 2)
+            if header == -1 or trailer == -1:
+                return
+
+            # Isolate the AT response code and parameters.
+            raw_response = self.read_buffer[header + 2 : trailer]
+            response = AtResponse.parse_from(raw_response)
+            logger.debug(f"<<< {raw_response.decode()}")
+
+            # Consume the response bytes.
+            self.read_buffer = self.read_buffer[trailer + 2 :]
+
+            # Forward the received code to the correct queue.
+            if self.pending_command and (
+                response.code in STATUS_CODES or response.code in self.pending_command
+            ):
+                self.response_queue.put_nowait(response)
+            else:
+                self.unsolicited_queue.put_nowait(response)
+
+    def supports_ag_feature(self, feature: AgFeature) -> bool:
+        return (self.supported_ag_features & feature) != 0
+
+    async def query_current_calls(self) -> list[CallInfo]:
+        """4.32.1 Query List of Current Calls in AG.
+
+        Return:
+            List of current calls in AG.
+        """
+        responses = await self.execute_command(
+            "AT+CLCC", response_type=AtResponseType.MULTIPLE
+        )
+
+        calls = []
+        for response in responses:
+            call_info = CallInfo(
+                index=int(response.parameters[0]),
+                direction=CallInfoDirection(int(response.parameters[1])),
+                status=CallInfoStatus(int(response.parameters[2])),
+                mode=CallInfoMode(int(response.parameters[3])),
+                multi_party=CallInfoMultiParty(int(response.parameters[4])),
+            )
+            if len(response.parameters) >= 6:
+                call_info.number = response.parameters[5].decode()
+            if len(response.parameters) >= 7:
+                call_info.type = int(response.parameters[6])
+            calls.append(call_info)
+        return calls
 
     async def initiate_slc(self):
         """4.2.1 Service Level Connection Initialization."""
@@ -971,97 +956,14 @@ class HfProtocol(utils.EventEmitter):
         logger.info("SLC setup completed")
         self._slc_initialized = True
 
-    async def setup_audio_connection(self):
-        """4.11.2 Audio Connection Setup by HF."""
-
-        # When the HF triggers the establishment of the Codec Connection it
-        # shall send the AT command AT+BCC to the AG. The AG shall respond with
-        # OK if it will start the Codec Connection procedure, and with ERROR
-        # if it cannot start the Codec Connection procedure.
-        await self.execute_command("AT+BCC")
-
-    async def setup_codec_connection(self, codec_id: int):
-        """4.11.3 Codec Connection Setup."""
-        # The AG shall send a +BCS=<Codec ID> unsolicited response to the HF.
-        # The HF shall then respond to the incoming unsolicited response with
-        # the AT command AT+BCS=<Codec ID>. The ID shall be the same as in the
-        # unsolicited response code as long as the ID is supported.
-        # If the received ID is not available, the HF shall respond with
-        # AT+BAC with its available codecs.
-        if codec_id not in self.supported_audio_codecs:
-            codecs = [str(c) for c in self.supported_audio_codecs]
-            await self.execute_command(f"AT+BAC={','.join(codecs)}")
-            return
-
-        await self.execute_command(f"AT+BCS={codec_id}")
-
-        # After sending the OK response, the AG shall open the
-        # Synchronous Connection with the settings that are determined by the
-        # ID. The HF shall be ready to accept the synchronous connection
-        # establishment as soon as it has sent the AT commands AT+BCS=<Codec ID>.
-        self.active_codec = AudioCodec(codec_id)
-        self.emit(self.EVENT_CODEC_NEGOTIATION, self.active_codec)
-
-        logger.info("codec connection setup completed")
-
-    async def answer_incoming_call(self):
-        """4.13.1 Answer Incoming Call from the HF - In-Band Ringing."""
-        # The user accepts the incoming voice call by using the proper means
-        # provided by the HF. The HF shall then send the ATA command
-        # (see Section 4.34) to the AG. The AG shall then begin the procedure for
-        # accepting the incoming call.
-        await self.execute_command("ATA")
-
-    async def reject_incoming_call(self):
-        """4.14.1 Reject an Incoming Call from the HF."""
-        # The user rejects the incoming call by using the User Interface on the
-        # Hands-Free unit. The HF shall then send the AT+CHUP command
-        # (see Section 4.34) to the AG. This may happen at any time during the
-        # procedures described in Sections 4.13.1 and 4.13.2.
-        await self.execute_command("AT+CHUP")
-
-    async def terminate_call(self):
-        """4.15.1 Terminate a Call Process from the HF."""
-        # The user may abort the ongoing call process using whatever means
-        # provided by the Hands-Free unit. The HF shall send AT+CHUP command
-        # (see Section 4.34) to the AG, and the AG shall then start the
-        # procedure to terminate or interrupt the current call procedure.
-        # The AG shall then send the OK indication followed by the +CIEV result
-        # code, with the value indicating (call=0).
-        await self.execute_command("AT+CHUP")
-
-    async def query_current_calls(self) -> list[CallInfo]:
-        """4.32.1 Query List of Current Calls in AG.
-
-        Return:
-            List of current calls in AG.
-        """
-        responses = await self.execute_command(
-            "AT+CLCC", response_type=AtResponseType.MULTIPLE
-        )
-
-        calls = []
-        for response in responses:
-            call_info = CallInfo(
-                index=int(response.parameters[0]),
-                direction=CallInfoDirection(int(response.parameters[1])),
-                status=CallInfoStatus(int(response.parameters[2])),
-                mode=CallInfoMode(int(response.parameters[3])),
-                multi_party=CallInfoMultiParty(int(response.parameters[4])),
-            )
-            if len(response.parameters) >= 6:
-                call_info.number = response.parameters[5].decode()
-            if len(response.parameters) >= 7:
-                call_info.type = int(response.parameters[6])
-            calls.append(call_info)
-        return calls
-
-    async def update_ag_indicator(self, index: int, value: int):
-        # CIEV is in 1-index, while ag_indicators is in 0-index.
-        ag_indicator = self.ag_indicators[index - 1]
-        ag_indicator.current_status = value
-        self.emit(self.EVENT_AG_INDICATOR, ag_indicator)
-        logger.info(f"AG indicator updated: {ag_indicator.indicator}, {value}")
+    @overload
+    async def execute_command(
+        self,
+        cmd: str,
+        timeout: float = 1.0,
+        *,
+        response_type: Literal[AtResponseType.SINGLE],
+    ) -> AtResponse: ...
 
     async def handle_unsolicited(self):
         """Handle unsolicited result codes sent by the audio gateway."""
@@ -1094,6 +996,34 @@ class HfProtocol(utils.EventEmitter):
         else:
             logging.info(f"unhandled unsolicited response {result.code}")
 
+    async def setup_audio_connection(self):
+        """4.11.2 Audio Connection Setup by HF."""
+
+        # When the HF triggers the establishment of the Codec Connection it
+        # shall send the AT command AT+BCC to the AG. The AG shall respond with
+        # OK if it will start the Codec Connection procedure, and with ERROR
+        # if it cannot start the Codec Connection procedure.
+        await self.execute_command("AT+BCC")
+
+    @overload
+    async def execute_command(
+        self,
+        cmd: str,
+        timeout: float = 1.0,
+        *,
+        response_type: Literal[AtResponseType.NONE] = AtResponseType.NONE,
+    ) -> None: ...
+
+    async def terminate_call(self):
+        """4.15.1 Terminate a Call Process from the HF."""
+        # The user may abort the ongoing call process using whatever means
+        # provided by the Hands-Free unit. The HF shall send AT+CHUP command
+        # (see Section 4.34) to the AG, and the AG shall then start the
+        # procedure to terminate or interrupt the current call procedure.
+        # The AG shall then send the OK indication followed by the +CIEV result
+        # code, with the value indicating (call=0).
+        await self.execute_command("AT+CHUP")
+
     async def run(self):
         """
         Main routine for the Hands-Free side of the HFP protocol.
@@ -1111,6 +1041,76 @@ class HfProtocol(utils.EventEmitter):
         except Exception:
             logger.error("HFP-HF protocol failed with the following error:")
             logger.error(traceback.format_exc())
+
+    def __init__(
+        self,
+        dlc: rfcomm.DLC,
+        configuration: HfConfiguration,
+    ) -> None:
+        super().__init__()
+
+        # Configure internal state.
+        self.dlc = dlc
+        self.command_lock = asyncio.Lock()
+        self.response_queue = asyncio.Queue()
+        self.unsolicited_queue = asyncio.Queue()
+        self.read_buffer = bytearray()
+        self.active_codec = AudioCodec.CVSD
+        self._slc_initialized = False
+
+        # Build local features.
+        self.supported_hf_features = sum(configuration.supported_hf_features)
+        self.supported_audio_codecs = list(configuration.supported_audio_codecs)
+
+        self.hf_indicators = {
+            indicator: HfIndicatorState(indicator=indicator)
+            for indicator in configuration.supported_hf_indicators
+        }
+
+        # Clear remote features.
+        self.supported_ag_features = 0
+        self.supported_ag_call_hold_operations = []
+        self.ag_indicators = []
+
+        # Bind the AT reader to the RFCOMM channel.
+        self.dlc.sink = self._read_at
+        # Stop the run() loop when L2CAP is closed.
+        self.dlc.multiplexer.l2cap_channel.on(
+            self.dlc.multiplexer.l2cap_channel.EVENT_CLOSE,
+            lambda: self.unsolicited_queue.put_nowait(None),
+        )
+
+    async def setup_codec_connection(self, codec_id: int):
+        """4.11.3 Codec Connection Setup."""
+        # The AG shall send a +BCS=<Codec ID> unsolicited response to the HF.
+        # The HF shall then respond to the incoming unsolicited response with
+        # the AT command AT+BCS=<Codec ID>. The ID shall be the same as in the
+        # unsolicited response code as long as the ID is supported.
+        # If the received ID is not available, the HF shall respond with
+        # AT+BAC with its available codecs.
+        if codec_id not in self.supported_audio_codecs:
+            codecs = [str(c) for c in self.supported_audio_codecs]
+            await self.execute_command(f"AT+BAC={','.join(codecs)}")
+            return
+
+        await self.execute_command(f"AT+BCS={codec_id}")
+
+        # After sending the OK response, the AG shall open the
+        # Synchronous Connection with the settings that are determined by the
+        # ID. The HF shall be ready to accept the synchronous connection
+        # establishment as soon as it has sent the AT commands AT+BCS=<Codec ID>.
+        self.active_codec = AudioCodec(codec_id)
+        self.emit(self.EVENT_CODEC_NEGOTIATION, self.active_codec)
+
+        logger.info("codec connection setup completed")
+
+    async def answer_incoming_call(self):
+        """4.13.1 Answer Incoming Call from the HF - In-Band Ringing."""
+        # The user accepts the incoming voice call by using the proper means
+        # provided by the HF. The HF shall then send the ATA command
+        # (see Section 4.34) to the AG. The AG shall then begin the procedure for
+        # accepting the incoming call.
+        await self.execute_command("ATA")
 
 
 class AgProtocol(utils.EventEmitter):
