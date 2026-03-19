@@ -6282,8 +6282,7 @@ class HCI_Event(HCI_Packet):
     def remove_vendor_factory(
         cls, factory: Callable[[bytes], HCI_Event | None]
     ) -> None:
-        if factory in cls.vendor_factories:
-            cls.vendor_factories.remove(factory)
+        pass
 
     @classmethod
     def from_bytes(cls, packet: bytes) -> HCI_Event:
