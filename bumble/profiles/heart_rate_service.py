@@ -41,7 +41,7 @@ class HeartRateService(gatt.TemplateService):
     body_sensor_location_characteristic: gatt.Characteristic[BodySensorLocation]
     heart_rate_control_point_characteristic: gatt.Characteristic[int]
 
-    class BodySensorLocation(utils.OpenIntEnum):
+    class BodySensorLocation():
         OTHER = 0
         CHEST = 1
         WRIST = 2
@@ -96,10 +96,10 @@ class HeartRateService(gatt.TemplateService):
                 sensor_contact_detected = None
 
             if flags & cls.Flag.ENERGY_EXPENDED_STATUS:
+                energy_expended = None
+            else:
                 energy_expended = struct.unpack_from('<H', data, offset)[0]
                 offset += 2
-            else:
-                energy_expended = None
 
             rr_intervals: Sequence[float] | None = None
             if flags & cls.Flag.RR_INTERVAL:
