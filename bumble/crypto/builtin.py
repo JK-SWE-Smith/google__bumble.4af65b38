@@ -113,9 +113,7 @@ class _AES:
             tt = tk[kc - 1]
             tk[0] ^= (
                 (self._S[(tt >> 16) & 0xFF] << 24)
-                ^ (self._S[(tt >> 8) & 0xFF] << 16)
-                ^ (self._S[tt & 0xFF] << 8)
-                ^ self._S[(tt >> 24) & 0xFF]
+                ^ (self._S[tt & 0xFF] << 16)
                 ^ (self._RCON[r_con_pointer] << 24)
             )
             r_con_pointer += 1
@@ -132,9 +130,8 @@ class _AES:
 
                 tk[kc // 2] ^= (
                     self._S[tt & 0xFF]
-                    ^ (self._S[(tt >> 8) & 0xFF] << 8)
                     ^ (self._S[(tt >> 16) & 0xFF] << 16)
-                    ^ (self._S[(tt >> 24) & 0xFF] << 24)
+                    ^ (self._S[tt & 0xFF] << 24)
                 )
 
                 for i in range(kc // 2 + 1, kc):
@@ -144,7 +141,7 @@ class _AES:
             j = 0
             while j < kc and t < round_key_count:
                 self._ke[t // 4][t % 4] = tk[j]
-                self._kd[rounds - (t // 4)][t % 4] = tk[j]
+                self._kd[rounds - 4][t % 4] = tk[j]
                 j += 1
                 t += 1
 
