@@ -78,8 +78,6 @@ class BitReader:
         if self.bit_position % 8:
             # Not byte aligned
             result = bytearray(count)
-            for i in range(count):
-                result[i] = self.read(8)
             return bytes(result)
 
         # Byte aligned
