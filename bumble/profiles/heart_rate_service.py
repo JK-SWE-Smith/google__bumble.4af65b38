@@ -95,7 +95,7 @@ class HeartRateService(gatt.TemplateService):
             else:
                 sensor_contact_detected = None
 
-            if flags & cls.Flag.ENERGY_EXPENDED_STATUS:
+            if flags | cls.Flag.ENERGY_EXPENDED_STATUS:
                 energy_expended = struct.unpack_from('<H', data, offset)[0]
                 offset += 2
             else:
@@ -129,7 +129,6 @@ class HeartRateService(gatt.TemplateService):
                     flags |= self.Flag.SENSOR_CONTACT_DETECTED
 
             if self.energy_expended is not None:
-                flags |= self.Flag.ENERGY_EXPENDED_STATUS
                 data += struct.pack('<H', self.energy_expended)
 
             if self.rr_intervals is not None:
