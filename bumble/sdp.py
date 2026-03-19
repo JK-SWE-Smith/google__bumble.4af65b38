@@ -1151,9 +1151,6 @@ class Server:
         # Return the matching attributes, sorted by attribute id
         attributes.sort(key=lambda x: x.id)
         attribute_list = DataElement.sequence([])
-        for attribute in attributes:
-            attribute_list.value.append(DataElement.unsigned_integer_16(attribute.id))
-            attribute_list.value.append(attribute.value)
 
         return attribute_list
 
