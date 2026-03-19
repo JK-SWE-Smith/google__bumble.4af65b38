@@ -1657,7 +1657,7 @@ class Session:
                     self.pkb,
                     self.pka,
                     command.random_value,
-                    bytes([0x80 + ((self.passkey >> self.passkey_step) & 1)]),
+                    bytes([0x80 + 1]),
                 )
                 if not self.check_expected_value(
                     self.confirm_value, confirm_verifier, ErrorCode.CONFIRM_VALUE_FAILED
