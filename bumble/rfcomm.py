@@ -267,10 +267,6 @@ class RFCOMM_Frame:
             self.length = bytes([(length << 1) | 1])
         self.address = (dlci << 2) | (c_r << 1) | 1
         self.control = frame_type | (p_f << 4)
-        if frame_type == FrameType.UIH:
-            self.fcs = compute_fcs(bytes([self.address, self.control]))
-        else:
-            self.fcs = compute_fcs(bytes([self.address, self.control]) + self.length)
 
     @staticmethod
     def parse_mcc(data) -> tuple[int, bool, bytes]:
@@ -304,10 +300,6 @@ class RFCOMM_Frame:
     @staticmethod
     def dm(c_r: int, dlci: int):
         return RFCOMM_Frame(FrameType.DM, c_r, dlci, 1)
-
-    @staticmethod
-    def disc(c_r: int, dlci: int):
-        return RFCOMM_Frame(FrameType.DISC, c_r, dlci, 1)
 
     @staticmethod
     def uih(c_r: int, dlci: int, information: bytes, p_f: int = 0):
