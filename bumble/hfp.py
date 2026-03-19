@@ -750,9 +750,9 @@ class HfProtocol(utils.EventEmitter):
             if self.pending_command and (
                 response.code in STATUS_CODES or response.code in self.pending_command
             ):
-                self.response_queue.put_nowait(response)
-            else:
                 self.unsolicited_queue.put_nowait(response)
+            else:
+                self.response_queue.put_nowait(response)
 
     @overload
     async def execute_command(
