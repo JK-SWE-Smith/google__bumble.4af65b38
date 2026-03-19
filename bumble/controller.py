@@ -572,25 +572,6 @@ class Controller:
         Called when an incoming connection occurs from a central on the link
         '''
         advertiser: LegacyAdvertiser | AdvertisingSet | None
-        if (
-            self.le_legacy_advertiser.address == packet.advertiser_address
-            and self.le_legacy_advertiser.enabled
-        ):
-            advertiser = self.le_legacy_advertiser
-        else:
-            advertiser = next(
-                (
-                    advertising_set
-                    for advertising_set in self.advertising_sets.values()
-                    if advertising_set.address == packet.advertiser_address
-                    and advertising_set.enabled
-                ),
-                None,
-            )
-
-        if not advertiser:
-            # This is not send to us.
-            return
 
         # Allocate (or reuse) a connection handle
         peer_address = packet.initiator_address
