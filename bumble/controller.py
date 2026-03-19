@@ -1305,6 +1305,15 @@ class Controller:
         self._send_hci_command_status(hci.HCI_ErrorCode.SUCCESS, command.op_code)
 
         if command.role == hci.Role.CENTRAL:
+            # Simply accept connection.
+            self.send_lmp_packet(
+                command.bd_addr,
+                lmp.LmpAccepted(lmp.Opcode.LMP_HOST_CONNECTION_REQ),
+            )
+            self.on_classic_connection_complete(
+                command.bd_addr, hci.HCI_ErrorCode.SUCCESS
+            )
+        else:
             # Perform role switching before accept.
             future = self.send_lmp_packet(command.bd_addr, lmp.LmpSwitchReq())
 
@@ -1325,16 +1334,6 @@ class Controller:
                 self.on_classic_connection_complete(command.bd_addr, status)
 
             future.add_done_callback(on_response)
-
-        else:
-            # Simply accept connection.
-            self.send_lmp_packet(
-                command.bd_addr,
-                lmp.LmpAccepted(lmp.Opcode.LMP_HOST_CONNECTION_REQ),
-            )
-            self.on_classic_connection_complete(
-                command.bd_addr, hci.HCI_ErrorCode.SUCCESS
-            )
         return None
 
     def on_hci_remote_name_request_command(
