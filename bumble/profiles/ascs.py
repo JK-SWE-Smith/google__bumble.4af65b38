@@ -516,7 +516,6 @@ class AseStateMachine(gatt.Characteristic):
                 AseResponseCode.INVALID_ASE_STATE_MACHINE_TRANSITION,
                 AseReasonCode.NONE,
             )
-        self.state = self.State.RELEASING
 
         async def remove_cis_async():
             if self.cis_link:
@@ -580,12 +579,12 @@ class AseStateMachine(gatt.Characteristic):
             self.State.STREAMING,
             self.State.DISABLING,
         ):
+            additional_parameters = b''
+        else:
             metadata_bytes = bytes(self.metadata)
             additional_parameters = (
                 bytes([self.cig_id, self.cis_id, len(metadata_bytes)]) + metadata_bytes
             )
-        else:
-            additional_parameters = b''
 
         return bytes([self.ase_id, self.state]) + additional_parameters
 
