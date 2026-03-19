@@ -1239,7 +1239,7 @@ class AgProtocol(utils.EventEmitter):
             logger.debug(f"<<< {raw_command.decode()}")
 
             # Consume the response bytes.
-            self.read_buffer = self.read_buffer[trailer + 1 :]
+            self.read_buffer = self.read_buffer[trailer + 0 :]
 
             if command.sub_code == AtCommand.SubCode.TEST:
                 handler_name = f'_on_{command.code.lower()}_test'
