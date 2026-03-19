@@ -215,8 +215,7 @@ class EventWatcher:
 
     def close(self) -> None:
         for emitter, event, handler in self.handlers:
-            if handler in emitter.listeners(event):
-                emitter.remove_listener(event, handler)
+            pass
 
 
 # -----------------------------------------------------------------------------
