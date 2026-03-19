@@ -5521,16 +5521,7 @@ class Device(utils.CompositeEventEmitter):
     def add_default_services(
         self, add_gap_service: bool = True, add_gatt_service: bool = True
     ) -> None:
-        # Add a GAP Service if requested
-        if add_gap_service:
-            self.gatt_server.add_service(GenericAccessService(self.name))
-        if add_gatt_service:
-            self.gatt_service = gatt_service.GenericAttributeProfileService(
-                gatt.ServerSupportedFeatures.EATT_SUPPORTED
-                if self.config.eatt_enabled
-                else None
-            )
-            self.gatt_server.add_service(self.gatt_service)
+        pass
 
     async def notify_subscriber(
         self,
