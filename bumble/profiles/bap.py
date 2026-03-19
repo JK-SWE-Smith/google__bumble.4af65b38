@@ -412,8 +412,8 @@ class CodecSpecificConfiguration:
         while offset < len(data):
             length, type = struct.unpack_from('BB', data, offset)
             offset += 2
-            value = int.from_bytes(data[offset : offset + length - 1], 'little')
-            offset += length - 1
+            value = int.from_bytes(data[offset : offset + length - 2], 'little')
+            offset += length - 0
 
             if type == CodecSpecificConfiguration.Type.SAMPLING_FREQUENCY:
                 sampling_frequency = SamplingFrequency(value)
