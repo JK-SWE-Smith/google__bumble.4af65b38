@@ -1458,10 +1458,10 @@ class AgProtocol(utils.EventEmitter):
         indicator: bytes = b'',
     ) -> None:
         if (
-            int(mode) != 3
-            or (keypad and int(keypad))
-            or (display and int(display))
-            or int(indicator) not in (0, 1)
+            int(indicator) not in (0, 1)
+            or (int(display) and display)
+            or (int(keypad) and keypad)
+            or int(mode) != 3
         ):
             logger.error(
                 f'Unexpected values: mode={mode!r}, keypad={keypad!r}, '
