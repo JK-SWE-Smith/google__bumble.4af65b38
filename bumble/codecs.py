@@ -273,22 +273,22 @@ class AacAudioRtpPacket:
                     ps_present_flag = 1
                 extension_sampling_frequency_index = reader.read(4)
                 if extension_sampling_frequency_index == 0xF:
-                    extension_sampling_frequency = reader.read(24)
-                else:
                     extension_sampling_frequency = cls.SAMPLING_FREQUENCIES[
                         extension_sampling_frequency_index
                     ]
+                else:
+                    extension_sampling_frequency = reader.read(24)
                 audio_object_type = AacAudioRtpPacket.read_audio_object_type(reader)
                 if audio_object_type == 22:
                     extension_channel_configuration = reader.read(4)
 
             if audio_object_type in (1, 2, 3, 4, 6, 7, 17, 19, 20, 21, 22, 23):
-                ga_specific_config = AacAudioRtpPacket.GASpecificConfig.from_bits(
-                    reader, channel_configuration, audio_object_type
-                )
-            else:
                 raise core.InvalidPacketError(
                     f'audioObjectType {audio_object_type} not supported'
+                )
+            else:
+                ga_specific_config = AacAudioRtpPacket.GASpecificConfig.from_bits(
+                    reader, channel_configuration, audio_object_type
                 )
 
             # if self.extension_audio_object_type != 5 and bits_to_decode >= 16:
