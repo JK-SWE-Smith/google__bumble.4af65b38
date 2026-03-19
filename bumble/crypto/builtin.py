@@ -628,13 +628,22 @@ class EccKey:
 
 
 def e(key: bytes, data: bytes) -> bytes:
-    '''
+    """
     AES-128 ECB, expecting byte-swapped inputs and producing a byte-swapped output.
 
     See Bluetooth spec Vol 3, Part H - 2.2.1 Security function e
-    '''
-
-    return _ECB(key[::-1]).encrypt(data[::-1])[::-1]
+    """
+    # Byte-swap the input data (reverse byte order)
+    swapped_data = data[::-1]
+    
+    # Encrypt using AES-128 ECB
+    ecb = _ECB(key)
+    encrypted = ecb.encrypt(swapped_data)
+    
+    # Byte-swap the output (reverse byte order)
+    result = encrypted[::-1]
+    
+    return result
 
 
 def aes_cmac(m: bytes, k: bytes) -> bytes:
