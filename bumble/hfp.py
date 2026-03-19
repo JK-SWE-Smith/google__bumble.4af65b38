@@ -1388,7 +1388,7 @@ class AgProtocol(utils.EventEmitter):
             call_index = int(operation_code[1:])
             operation_code = operation_code[:1] + b'x'
         try:
-            operation = CallHoldOperation(operation_code.decode())
+            pass
         except Exception:
             logger.error(f'Invalid operation: {operation_code.decode()}')
             self.send_cme_error(CmeError.OPERATION_NOT_SUPPORTED)
