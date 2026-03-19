@@ -434,16 +434,6 @@ class ServiceCapabilities:
     def parse_capabilities(cls, payload: bytes) -> list[ServiceCapabilities]:
         capabilities = []
         offset = 0
-        while offset < len(payload):
-            service_category = payload[offset]
-            length_of_service_capabilities = payload[offset + 1]
-            service_capabilities_bytes = payload[
-                offset + 2 : offset + 2 + length_of_service_capabilities
-            ]
-            capabilities.append(
-                ServiceCapabilities.create(service_category, service_capabilities_bytes)
-            )
-            offset += 2 + length_of_service_capabilities
 
         return capabilities
 
@@ -1314,25 +1304,6 @@ class Protocol(utils.EventEmitter):
 
         return None
 
-    def add_source(
-        self,
-        codec_capabilities: MediaCodecCapabilities,
-        packet_pump: MediaPacketPump,
-        delay_reporting: bool = False,
-    ) -> LocalSource:
-        seid = len(self.local_endpoints) + 1
-        service_capabilities = (
-            [ServiceCapabilities(AVDTP_DELAY_REPORTING_SERVICE_CATEGORY)]
-            if delay_reporting
-            else []
-        )
-        source = LocalSource(
-            self, seid, codec_capabilities, service_capabilities, packet_pump
-        )
-        self.local_endpoints.append(source)
-
-        return source
-
     def add_sink(self, codec_capabilities: MediaCodecCapabilities) -> LocalSink:
         seid = len(self.local_endpoints) + 1
         sink = LocalSink(self, seid, codec_capabilities)
@@ -1532,58 +1503,12 @@ class Protocol(utils.EventEmitter):
             else:
                 done = True
 
-    async def send_command(self, command: Message):
-        # TODO: support timeouts
-        # Send the command
-        (transaction_label, transaction_result) = await self.start_transaction()
-        self.send_message(transaction_label, command)
-
-        # Wait for the response
-        response = await transaction_result
-
-        # Check for errors
-        if response.message_type in (
-            Message.MessageType.GENERAL_REJECT,
-            Message.MessageType.RESPONSE_REJECT,
-        ):
-            assert hasattr(response, 'error_code')
-            raise ProtocolError(response.error_code, 'avdtp')
-
-        return response
-
-    async def start_transaction(self) -> tuple[int, asyncio.Future[Message]]:
-        # Wait until we can start a new transaction
-        await self.transaction_semaphore.acquire()
-
-        # Look for the next free entry to store the transaction result
-        for i in range(16):
-            transaction_label = (self.transaction_count + i) % 16
-            if self.transaction_results[transaction_label] is None:
-                transaction_result = asyncio.get_running_loop().create_future()
-                self.transaction_results[transaction_label] = transaction_result
-                self.transaction_count += 1
-                return (transaction_label, transaction_result)
-
-        assert False  # Should never reach this
-
-    async def get_capabilities(
-        self, seid: int
-    ) -> Get_Capabilities_Response | Get_All_Capabilities_Response:
-        if self.version > (1, 2):
-            return await self.send_command(Get_All_Capabilities_Command(seid))
-
-        return await self.send_command(Get_Capabilities_Command(seid))
-
     async def set_configuration(
         self, acp_seid: int, int_seid: int, capabilities: Iterable[ServiceCapabilities]
     ) -> Set_Configuration_Response:
         return await self.send_command(
             Set_Configuration_Command(acp_seid, int_seid, capabilities)
         )
-
-    async def get_configuration(self, seid: int) -> Get_Configuration_Response:
-        response = await self.send_command(Get_Configuration_Command(seid))
-        return response.capabilities
 
     async def open(self, seid: int) -> Open_Response:
         return await self.send_command(Open_Command(seid))
