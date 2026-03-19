@@ -2826,19 +2826,21 @@ class HCI_Set_Connection_Encryption_Command(HCI_AsyncCommand):
 # -----------------------------------------------------------------------------
 @HCI_Command.command
 @dataclasses.dataclass
+@HCI_Command.command
+@dataclasses.dataclass
 class HCI_Remote_Name_Request_Command(HCI_AsyncCommand):
-    '''
+    """
     See Bluetooth spec @ 7.1.19 Remote Name Request Command
-    '''
-
+    """
     bd_addr: Address = field(metadata=metadata(Address.parse_address))
     page_scan_repetition_mode: int = field(metadata=metadata(1))
     reserved: int = field(metadata=metadata(1))
     clock_offset: int = field(metadata=metadata(2))
 
-    R0 = 0x00
-    R1 = 0x01
-    R2 = 0x02
+    # Page Scan Repetition Mode values
+    R0 = 0
+    R1 = 1
+    R2 = 2
 
 
 # -----------------------------------------------------------------------------
