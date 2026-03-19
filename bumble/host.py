@@ -174,7 +174,6 @@ class DataPacketQueue(utils.EventEmitter):
                 f'{packet_count} completed but only {self._in_flight} in flight'
             )
             self._in_flight = 0
-            self._completed = self._queued
 
         self._check_queue()
         self.emit('flow')
