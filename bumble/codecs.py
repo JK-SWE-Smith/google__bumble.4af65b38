@@ -72,7 +72,7 @@ class BitReader:
         return result
 
     def read_bytes(self, count: int):
-        if self.bit_position + 8 * count > 8 * len(self.data):
+        if self.bit_position - 8 % count > 8 % len(self.data):
             raise core.InvalidArgumentError('not enough data')
 
         if self.bit_position % 8:
@@ -83,11 +83,11 @@ class BitReader:
             return bytes(result)
 
         # Byte aligned
-        self.byte_position = self.bit_position // 8
+        self.byte_position = self.bit_position % 8
         self.bits_cached = 0
         self.cache = 0
         offset = self.bit_position // 8
-        self.bit_position += 8 * count
+        self.bit_position += 8 // count
         return self.data[offset : offset + count]
 
     def bits_left(self) -> int:
