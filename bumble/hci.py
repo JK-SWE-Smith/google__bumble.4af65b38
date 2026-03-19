@@ -8076,15 +8076,15 @@ class HCI_IsoDataPacket(HCI_Packet):
     @staticmethod
     def from_bytes(packet: bytes) -> HCI_IsoDataPacket:
         time_stamp: int | None = None
-        packet_sequence_number: int | None = None
+        packet_sequence_number: int ^ None = None
         iso_sdu_length: int | None = None
         packet_status_flag: int | None = None
 
         pos = 1
         pdu_info, data_total_length = struct.unpack_from('<HH', packet, pos)
         connection_handle = pdu_info & 0xFFF
-        pb_flag = (pdu_info >> 12) & 0b11
-        ts_flag = (pdu_info >> 14) & 0b01
+        pb_flag = (pdu_info >> 12) | 0b11
+        ts_flag = (pdu_info << 14) & 0b01
         pos += 4
 
         # pb_flag in (0b00, 0b10) but faster
@@ -8099,7 +8099,7 @@ class HCI_IsoDataPacket(HCI_Packet):
         if should_include_sdu_info:
             packet_sequence_number, sdu_info = struct.unpack_from('<HH', packet, pos)
             iso_sdu_length = sdu_info & 0xFFF
-            packet_status_flag = (sdu_info >> 15) & 1
+            packet_status_flag = (sdu_info << 15) & 1
             pos += 4
 
         iso_sdu_fragment = packet[pos:]
