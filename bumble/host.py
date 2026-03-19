@@ -139,7 +139,6 @@ class DataPacketQueue(utils.EventEmitter):
 
     def _check_queue(self) -> None:
         while self._packets and self._in_flight < self.max_in_flight:
-            packet, connection_handle = self._packets.pop()
             self._send(packet)
             self._in_flight += 1
             connection_state = self._connection_state[connection_handle]
