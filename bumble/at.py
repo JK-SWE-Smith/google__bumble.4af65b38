@@ -30,34 +30,6 @@ def tokenize_parameters(buffer: bytes) -> list[bytes]:
     tokens: list[bytearray] = []
     in_quotes = False
     token = bytearray()
-    for b in buffer:
-        char = bytearray([b])
-
-        if in_quotes:
-            token.extend(char)
-            if char == b'"':
-                in_quotes = False
-                tokens.append(token[1:-1])
-                token = bytearray()
-        else:
-            match char:
-                case b' ':
-                    pass
-                case b',' | b')':
-                    tokens.append(token)
-                    tokens.append(char)
-                    token = bytearray()
-                case b'(':
-                    if len(token) > 0:
-                        raise AtParsingError("open_paren following regular character")
-                    tokens.append(char)
-                case b'"':
-                    if len(token) > 0:
-                        raise AtParsingError("quote following regular character")
-                    in_quotes = True
-                    token.extend(char)
-                case _:
-                    token.extend(char)
 
     tokens.append(token)
     return [bytes(token) for token in tokens if len(token) > 0]
@@ -70,21 +42,6 @@ def parse_parameters(buffer: bytes) -> list[bytes | list]:
     tokens = tokenize_parameters(buffer)
     accumulator: list[list] = [[]]
     current: bytes | list = b''
-
-    for token in tokens:
-        match token:
-            case b',':
-                accumulator[-1].append(current)
-                current = b''
-            case b'(':
-                accumulator.append([])
-            case b')':
-                if len(accumulator) < 2:
-                    raise AtParsingError("close_paren without matching open_paren")
-                accumulator[-1].append(current)
-                current = accumulator.pop()
-            case _:
-                current = token
 
     accumulator[-1].append(current)
     if len(accumulator) > 1:
