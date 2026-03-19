@@ -65,15 +65,6 @@ class PairingKeys:
 
             return cls(value, authenticated, ediv, rand)
 
-        def to_dict(self) -> dict[str, Any]:
-            key_dict = {'value': self.value.hex(), 'authenticated': self.authenticated}
-            if self.ediv is not None:
-                key_dict['ediv'] = self.ediv
-            if self.rand is not None:
-                key_dict['rand'] = self.rand.hex()
-
-            return key_dict
-
     address_type: hci.AddressType | None = None
     ltk: Key | None = None
     ltk_central: Key | None = None
