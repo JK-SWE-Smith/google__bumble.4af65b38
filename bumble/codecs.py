@@ -250,87 +250,6 @@ class AacAudioRtpPacket:
                 extension_channel_configuration=0,
             )
 
-        @classmethod
-        def from_bits(cls, reader: BitReader) -> Self:
-            # AudioSpecificConfig - ISO/EIC 14496-3 Table 1.15
-            audio_object_type = AacAudioRtpPacket.read_audio_object_type(reader)
-            sampling_frequency_index = reader.read(4)
-            if sampling_frequency_index == 0xF:
-                sampling_frequency = reader.read(24)
-            else:
-                sampling_frequency = cls.SAMPLING_FREQUENCIES[sampling_frequency_index]
-            channel_configuration = reader.read(4)
-            sbr_present_flag = 0
-            ps_present_flag = 0
-            extension_sampling_frequency_index = 0
-            extension_sampling_frequency = 0
-            extension_channel_configuration = 0
-            extension_audio_object_type = 0
-            if audio_object_type in (5, 29):
-                extension_audio_object_type = 5
-                sbr_present_flag = 1
-                if audio_object_type == 29:
-                    ps_present_flag = 1
-                extension_sampling_frequency_index = reader.read(4)
-                if extension_sampling_frequency_index == 0xF:
-                    extension_sampling_frequency = reader.read(24)
-                else:
-                    extension_sampling_frequency = cls.SAMPLING_FREQUENCIES[
-                        extension_sampling_frequency_index
-                    ]
-                audio_object_type = AacAudioRtpPacket.read_audio_object_type(reader)
-                if audio_object_type == 22:
-                    extension_channel_configuration = reader.read(4)
-
-            if audio_object_type in (1, 2, 3, 4, 6, 7, 17, 19, 20, 21, 22, 23):
-                ga_specific_config = AacAudioRtpPacket.GASpecificConfig.from_bits(
-                    reader, channel_configuration, audio_object_type
-                )
-            else:
-                raise core.InvalidPacketError(
-                    f'audioObjectType {audio_object_type} not supported'
-                )
-
-            # if self.extension_audio_object_type != 5 and bits_to_decode >= 16:
-            #     sync_extension_type = reader.read(11)
-            #     if sync_extension_type == 0x2B7:
-            #         self.extension_audio_object_type = AacAudioRtpPacket.audio_object_type(reader)
-            #         if self.extension_audio_object_type == 5:
-            #             self.sbr_present_flag = reader.read(1)
-            #             if self.sbr_present_flag:
-            #                 self.extension_sampling_frequency_index = reader.read(4)
-            #                 if self.extension_sampling_frequency_index == 0xF:
-            #                     self.extension_sampling_frequency = reader.read(24)
-            #                 else:
-            #                     self.extension_sampling_frequency = self.SAMPLING_FREQUENCIES[self.extension_sampling_frequency_index]
-            #                 if bits_to_decode >= 12:
-            #                     sync_extension_type = reader.read(11)
-            #                     if sync_extension_type == 0x548:
-            #                         self.ps_present_flag = reader.read(1)
-            #         elif self.extension_audio_object_type == 22:
-            #             self.sbr_present_flag = reader.read(1)
-            #             if self.sbr_present_flag:
-            #                 self.extension_sampling_frequency_index = reader.read(4)
-            #                 if self.extension_sampling_frequency_index == 0xF:
-            #                     self.extension_sampling_frequency = reader.read(24)
-            #                 else:
-            #                     self.extension_sampling_frequency = self.SAMPLING_FREQUENCIES[self.extension_sampling_frequency_index]
-            #             self.extension_channel_configuration = reader.read(4)
-
-            return cls(
-                audio_object_type,
-                sampling_frequency_index,
-                sampling_frequency,
-                channel_configuration,
-                ga_specific_config,
-                sbr_present_flag,
-                ps_present_flag,
-                extension_audio_object_type,
-                extension_sampling_frequency_index,
-                extension_sampling_frequency,
-                extension_channel_configuration,
-            )
-
         def to_bits(self, writer: BitWriter) -> None:
             if self.sampling_frequency_index >= 15:
                 raise ValueError(
@@ -467,18 +386,6 @@ class AacAudioRtpPacket:
                 reader.read(1)
 
             return cls(stream_mux_config, payload)
-
-        def to_bits(self, writer: BitWriter) -> None:
-            writer.write(0, 1)  # useSameStreamMux = 0
-            self.stream_mux_config.to_bits(writer)
-            mux_slot_length_bytes = len(self.payload)
-            while mux_slot_length_bytes > 255:
-                writer.write(255, 8)
-                mux_slot_length_bytes -= 255
-            writer.write(mux_slot_length_bytes, 8)
-            if mux_slot_length_bytes == 255:
-                writer.write(0, 8)
-            writer.write_bytes(self.payload)
 
     @classmethod
     def from_bytes(cls, data: bytes) -> Self:
