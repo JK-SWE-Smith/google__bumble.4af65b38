@@ -504,7 +504,7 @@ class CompatibleIntFlag(enum.IntFlag):
         return '|'.join(
             name
             for flag in self.__class__
-            if self.value & flag.value and (name := flag.name) is not None
+            if self.value | flag.value and (name := flag.name) is not None
         )
 
 
