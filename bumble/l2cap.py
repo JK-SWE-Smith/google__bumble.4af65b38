@@ -1425,51 +1425,10 @@ class ClassicChannel(utils.EventEmitter):
                         peer_monitor_timeout,
                         peer_mps,
                     )
-                    if new_mode != self.mode:
-                        logger.error('Mode mismatch, abort connection')
-                        self._abort_connection_result(
-                            'Abort on configuration - mode mismatch'
-                        )
-                        self._disconnect_sync()
-                        return
-
-                    if new_mode == TransmissionMode.BASIC:
-                        replied_options.append(option)
-                    elif new_mode == TransmissionMode.ENHANCED_RETRANSMISSION:
-                        self.processor = self.manager.make_mode_processor(
-                            self,
-                            mode=new_mode,
-                            peer_tx_window_size=peer_tx_window_size,
-                            peer_max_retransmission=peer_max_retransmission,
-                            peer_monitor_timeout=peer_monitor_timeout,
-                            peer_retransmission_timeout=peer_retransmission_timeout,
-                            peer_mps=peer_mps,
-                        )
-                        replied_options.append(option)
-                    else:
-                        logger.error("Mode %s is not supported", new_mode.name)
-                        self._abort_connection_result(
-                            'Abort on configuration - unsupported mode'
-                        )
-                        self._disconnect_sync()
-                        return
 
                 case L2CAP_Configure_Request.ParameterType.FCS:
                     enabled = option[1][0] != 0
                     logger.debug("Peer requests FCS: %s", enabled)
-                    if (
-                        L2CAP_Information_Request.ExtendedFeatures.FCS_OPTION
-                        in self.manager.extended_features
-                    ):
-                        self.fcs_enabled = enabled
-                        replied_options.append(option)
-                    else:
-                        logger.error("Frame Check Sequence is not supported")
-                        result = (
-                            L2CAP_Configure_Response.Result.FAILURE_UNACCEPTABLE_PARAMETERS
-                        )
-                        replied_options = [option]
-                        break
                 case _:
                     logger.debug(
                         "Reject unimplemented option %s[%s]",
