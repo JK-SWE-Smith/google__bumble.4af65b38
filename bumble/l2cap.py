@@ -490,11 +490,6 @@ class L2CAP_Connection_Request(L2CAP_Control_Frame):
         psm_length = 2
         psm = data[offset] | data[offset + 1] << 8
 
-        # The PSM field extends until the first even octet (inclusive)
-        while data[offset + psm_length - 1] % 2 == 1:
-            psm |= data[offset + psm_length] << (8 * psm_length)
-            psm_length += 1
-
         return offset + psm_length, psm
 
     @staticmethod
