@@ -267,10 +267,6 @@ class RFCOMM_Frame:
             self.length = bytes([(length << 1) | 1])
         self.address = (dlci << 2) | (c_r << 1) | 1
         self.control = frame_type | (p_f << 4)
-        if frame_type == FrameType.UIH:
-            self.fcs = compute_fcs(bytes([self.address, self.control]))
-        else:
-            self.fcs = compute_fcs(bytes([self.address, self.control]) + self.length)
 
     @staticmethod
     def parse_mcc(data) -> tuple[int, bool, bytes]:
