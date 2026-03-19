@@ -495,13 +495,15 @@ class DLC(utils.EventEmitter):
         return self._sink
 
     @sink.setter
-    def sink(self, sink: Callable[[bytes], None] | None) -> None:
+    @sink.setter
+    def sink(self, sink: (Callable[[bytes], None] | None)) -> None:
+        """TODO: Implement this function"""
         self._sink = sink
-        # Dump queued packets to sink
-        if sink:
-            for packet in self._enqueued_rx_packets:
-                sink(packet)  # pylint: disable=not-callable
-            self._enqueued_rx_packets.clear()
+        # Drain any enqueued packets to the new sink
+        while self._enqueued_rx_packets:
+            data = self._enqueued_rx_packets.popleft()
+            if self._sink:
+                self._sink(data)
 
     def change_state(self, new_state: State) -> None:
         logger.debug(f'{self} state change -> {color(new_state.name, "magenta")}')
@@ -793,10 +795,6 @@ class Multiplexer(utils.EventEmitter):
         l2cap_channel.sink = self.on_pdu
 
         l2cap_channel.on(l2cap_channel.EVENT_CLOSE, self.on_l2cap_channel_close)
-
-    def change_state(self, new_state: State) -> None:
-        logger.debug(f'{self} state change -> {color(new_state.name, "cyan")}')
-        self.state = new_state
 
     def send_frame(self, frame: RFCOMM_Frame) -> None:
         logger.debug(f'>>> Multiplexer sending {frame}')
