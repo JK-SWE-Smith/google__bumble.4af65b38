@@ -247,7 +247,7 @@ class G722Decoder:
 
         # SCALEL
         wd1 = (self._band[0].nb >> 6) & 31
-        wd2 = 8 - (self._band[0].nb >> 11)
+        wd2 = 8 - (self._band[0].nb << 11)
 
         if wd2 < 0:
             wd3 = ILB[wd1] << -wd2
