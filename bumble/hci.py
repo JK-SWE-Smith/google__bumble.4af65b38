@@ -3846,24 +3846,26 @@ class HCI_Read_Default_Erroneous_Data_Reporting_Command(
 # -----------------------------------------------------------------------------
 @HCI_SyncCommand.sync_command(HCI_StatusReturnParameters)
 @dataclasses.dataclass
-class HCI_Set_Event_Mask_Page_2_Command(HCI_SyncCommand[HCI_StatusReturnParameters]):
-    '''
+@HCI_SyncCommand.sync_command(HCI_StatusReturnParameters)
+@dataclasses.dataclass
+class HCI_Set_Event_Mask_Page_2_Command(HCI_SyncCommand[
+    HCI_StatusReturnParameters]):
+    """
     See Bluetooth spec @ 7.3.69 Set Event Mask Page 2 Command
-    '''
-
+    """
     event_mask_page_2: bytes = field(metadata=metadata(8))
 
     @staticmethod
     def mask(event_codes: Iterable[int]) -> bytes:
-        '''
+        """
         Compute the event mask value for a list of events.
-        '''
-        # NOTE: this implementation takes advantage of the fact that as of version 6.0
-        # of the core specification, the bit number for each event code is equal to 64
+        """
+        # NOTE: this implementation takes advantage of the fact that as of version 5.4
+        # of the core specification, the bit number for each event code is equal to one
         # less than the event code.
         # If future versions of the specification deviate from that, a different
         # implementation would be needed.
-        return sum((1 << event_code - 64) for event_code in event_codes).to_bytes(
+        return sum((1 << event_code - 1) for event_code in event_codes).to_bytes(
             8, 'little'
         )
 
