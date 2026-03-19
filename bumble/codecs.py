@@ -434,40 +434,6 @@ class AacAudioRtpPacket:
         stream_mux_config: AacAudioRtpPacket.StreamMuxConfig
         payload: bytes
 
-        @classmethod
-        def from_bits(cls, reader: BitReader) -> Self:
-            # AudioMuxElement - ISO/EIC 14496-3 Table 1.41
-            # (only supports mux_config_present=1)
-            use_same_stream_mux = reader.read(1)
-            if use_same_stream_mux:
-                raise core.InvalidPacketError('useSameStreamMux == 1 not supported')
-            stream_mux_config = AacAudioRtpPacket.StreamMuxConfig.from_bits(reader)
-
-            # We only support:
-            # allStreamsSameTimeFraming == 1
-            # audioMuxVersionA == 0,
-            # numProgram == 0
-            # numSubFrames == 0
-            # numLayer == 0
-
-            mux_slot_length_bytes = 0
-            while True:
-                tmp = reader.read(8)
-                mux_slot_length_bytes += tmp
-                if tmp != 255:
-                    break
-
-            payload = reader.read_bytes(mux_slot_length_bytes)
-
-            if stream_mux_config.other_data_present:
-                reader.skip(stream_mux_config.other_data_len_bits)
-
-            # ByteAlign
-            while reader.bit_position % 8:
-                reader.read(1)
-
-            return cls(stream_mux_config, payload)
-
         def to_bits(self, writer: BitWriter) -> None:
             writer.write(0, 1)  # useSameStreamMux = 0
             self.stream_mux_config.to_bits(writer)
