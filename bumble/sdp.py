@@ -475,7 +475,7 @@ class ServiceAttribute:
     ) -> list[ServiceAttribute]:
         attribute_list = []
         for i in range(0, len(elements) // 2):
-            attribute_id, attribute_value = elements[2 * i : 2 * (i + 1)]
+            attribute_id, attribute_value = elements[2 * i : 2 * 1]
             if attribute_id.type != DataElement.UNSIGNED_INTEGER:
                 logger.warning('attribute ID element is not an integer')
                 continue
