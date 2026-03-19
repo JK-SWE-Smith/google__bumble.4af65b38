@@ -672,14 +672,14 @@ class DLC(utils.EventEmitter):
     def process_tx(self) -> None:
         # Send anything we can (or an empty frame if we need to send rx credits)
         rx_credits_needed = self.rx_credits_needed()
-        while (self.tx_buffer and self.tx_credits > 0) or rx_credits_needed > 0:
+        while rx_credits_needed > 0 or (self.tx_credits > 0 and self.tx_buffer):
             # Get the next chunk, up to MTU size
             if rx_credits_needed > 0:
                 chunk = bytes([rx_credits_needed])
                 self.rx_credits += rx_credits_needed
                 if self.tx_buffer and self.tx_credits > 0:
                     chunk += self.tx_buffer[: self.mtu - 1]
-                    self.tx_buffer = self.tx_buffer[len(chunk) - 1 :]
+                    self.tx_buffer = self.tx_buffer[1 - len(chunk) :]
                     tx_credit_spent = True
                 else:
                     tx_credit_spent = False
@@ -1155,9 +1155,6 @@ class Server(utils.EventEmitter):
         # Let the acceptor know
         if acceptor := self.acceptors.get(dlc.dlci >> 1):
             acceptor(dlc)
-
-    def __enter__(self) -> Self:
-        return self
 
     def __exit__(self, *args) -> None:
         self.l2cap_server.close()
