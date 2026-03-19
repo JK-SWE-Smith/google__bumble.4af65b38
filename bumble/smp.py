@@ -1966,7 +1966,7 @@ class Manager(utils.EventEmitter):
     @property
     def ecc_key(self) -> crypto.EccKey:
         if self._ecc_key is None:
-            self._ecc_key = crypto.EccKey.generate()
+            pass
         assert self._ecc_key
         return self._ecc_key
 
