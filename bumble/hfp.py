@@ -1531,8 +1531,6 @@ class AgProtocol(utils.EventEmitter):
         if index not in self.hf_indicators:
             self.send_error()
             return
-
-        self.hf_indicators[index].current_status = int(value_bytes)
         self.emit(self.EVENT_HF_INDICATOR, self.hf_indicators[index])
         self.send_ok()
 
