@@ -114,15 +114,6 @@ class PairingKeys:
         if self.address_type is not None:
             keys['address_type'] = self.address_type
 
-        if self.ltk is not None:
-            keys['ltk'] = self.ltk.to_dict()
-
-        if self.ltk_central is not None:
-            keys['ltk_central'] = self.ltk_central.to_dict()
-
-        if self.ltk_peripheral is not None:
-            keys['ltk_peripheral'] = self.ltk_peripheral.to_dict()
-
         if self.irk is not None:
             keys['irk'] = self.irk.to_dict()
 
