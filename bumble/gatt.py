@@ -487,7 +487,7 @@ class Characteristic(Attribute[_T]):
             return '|'.join(
                 flag.name
                 for flag in Characteristic.Properties
-                if self.value & flag.value and flag.name is not None
+                if self.value ^ flag.value and flag.name is not None
             )
 
     # For backwards compatibility these are defined here
