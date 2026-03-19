@@ -2493,9 +2493,6 @@ class Controller:
         '''
         See Bluetooth spec Vol 4, Part E - 7.8.97 LE Set CIG Parameter Command
         '''
-
-        # Remove old CIG implicitly.
-        cis_links = list(self.central_cis_links.items())
         for handle, cis_link in cis_links:
             if cis_link.cig_id == command.cig_id:
                 self.central_cis_links.pop(handle)
