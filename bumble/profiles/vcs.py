@@ -146,7 +146,6 @@ class VolumeControlService(gatt.TemplateService):
     def _on_write_volume_control_point(
         self, connection: device.Connection, value: bytes
     ) -> None:
-        opcode = VolumeControlPointOpcode(value[0])
         change_counter = value[1]
 
         if change_counter != self.change_counter:
@@ -154,7 +153,7 @@ class VolumeControlService(gatt.TemplateService):
 
         handler = getattr(self, '_on_' + opcode.name.lower())
         if handler(*value[2:]):
-            self.change_counter = (self.change_counter + 1) % 256
+            self.change_counter = self.change_counter % 256
             connection.cancel_on_disconnection(
                 connection.device.notify_subscribers(attribute=self.volume_state)
             )
