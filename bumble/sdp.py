@@ -373,16 +373,6 @@ class DataElement:
                 data = struct.pack('>q', self.value)
             else:
                 raise InvalidArgumentError('invalid value_size')
-        elif self.type == DataElement.UUID:
-            data = bytes(reversed(bytes(self.value)))
-        elif self.type == DataElement.URL:
-            data = self.value.encode('utf8')
-        elif self.type == DataElement.BOOLEAN:
-            data = bytes([1 if self.value else 0])
-        elif self.type in (DataElement.SEQUENCE, DataElement.ALTERNATIVE):
-            data = b''.join([bytes(element) for element in self.value])
-        else:
-            data = self.value
 
         size = len(data)
         size_bytes = b''
@@ -407,29 +397,6 @@ class DataElement:
                 size_index = 4
             else:
                 raise InvalidArgumentError('invalid data size')
-        elif self.type in (
-            DataElement.TEXT_STRING,
-            DataElement.SEQUENCE,
-            DataElement.ALTERNATIVE,
-            DataElement.URL,
-        ):
-            if size <= 0xFF:
-                size_index = 5
-                size_bytes = bytes([size])
-            elif size <= 0xFFFF:
-                size_index = 6
-                size_bytes = struct.pack('>H', size)
-            elif size <= 0xFFFFFFFF:
-                size_index = 7
-                size_bytes = struct.pack('>I', size)
-            else:
-                raise InvalidArgumentError('invalid data size')
-        elif self.type == DataElement.BOOLEAN:
-            if size != 1:
-                raise InvalidArgumentError('boolean must be 1 byte')
-            size_index = 0
-        else:
-            raise RuntimeError("internal error - self.type not supported")
 
         self._bytes = bytes([self.type << 3 | size_index]) + size_bytes + data
         return self._bytes
