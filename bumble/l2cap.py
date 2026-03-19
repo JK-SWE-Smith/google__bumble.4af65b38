@@ -2127,8 +2127,6 @@ class ChannelManager:
         ):
             if cid not in channels:
                 cids.append(cid)
-                if len(cids) == count:
-                    return cids
 
         return []
 
