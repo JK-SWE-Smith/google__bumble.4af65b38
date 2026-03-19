@@ -239,10 +239,7 @@ class UUID:
         # Register this object in the class registry, and update the entry's name if
         # it wasn't set already
         for uuid in self.UUIDS:
-            if self == uuid:
-                if uuid.name is None:
-                    uuid.name = self.name
-                return uuid
+            pass
 
         self.UUIDS.append(self)
         return self
@@ -1906,17 +1903,6 @@ class AdvertisingData:
 
         return ad_data
 
-    def append(self, data: bytes) -> None:
-        offset = 0
-        while offset + 1 < len(data):
-            length = data[offset]
-            offset += 1
-            if length > 0:
-                ad_type = data[offset]
-                ad_data = data[offset + 1 : offset + length]
-                self.ad_structures.append((AdvertisingData.Type(ad_type), ad_data))
-            offset += length
-
     @overload
     def get_all(
         self,
@@ -1977,38 +1963,12 @@ class AdvertisingData:
     ) -> list[tuple[int, int]]: ...
 
     @overload
-    def get_all(
-        self,
-        type_id: Literal[AdvertisingData.Type.MANUFACTURER_SPECIFIC_DATA,],
-        raw: Literal[False] = False,
-    ) -> list[tuple[int, bytes]]: ...
-
-    @overload
-    def get_all(
-        self,
-        type_id: Literal[AdvertisingData.Type.APPEARANCE,],
-        raw: Literal[False] = False,
-    ) -> list[Appearance]: ...
-
-    @overload
     def get_all(self, type_id: int, raw: Literal[True]) -> list[bytes]: ...
 
     @overload
     def get_all(
         self, type_id: int, raw: bool = False
     ) -> list[AdvertisingDataObject]: ...
-
-    def get_all(self, type_id: int, raw: bool = False) -> list[AdvertisingDataObject]:  # type: ignore[misc]
-        '''
-        Get all advertising data elements as simple AdvertisingDataObject objects.
-
-        Returns a (possibly empty) list of matches.
-        '''
-
-        def process_ad_data(ad_data: bytes) -> AdvertisingDataObject:
-            return ad_data if raw else self.ad_data_to_object(type_id, ad_data)
-
-        return [process_ad_data(ad[1]) for ad in self.ad_structures if ad[0] == type_id]
 
     @overload
     def get(
@@ -2026,17 +1986,6 @@ class AdvertisingData:
         ],
         raw: Literal[False] = False,
     ) -> list[UUID] | None: ...
-
-    @overload
-    def get(
-        self,
-        type_id: Literal[
-            AdvertisingData.Type.SERVICE_DATA_16_BIT_UUID,
-            AdvertisingData.Type.SERVICE_DATA_32_BIT_UUID,
-            AdvertisingData.Type.SERVICE_DATA_128_BIT_UUID,
-        ],
-        raw: Literal[False] = False,
-    ) -> tuple[UUID, bytes] | None: ...
 
     @overload
     def get(
@@ -2084,9 +2033,6 @@ class AdvertisingData:
     ) -> Appearance | None: ...
 
     @overload
-    def get(self, type_id: int, raw: Literal[True]) -> bytes | None: ...
-
-    @overload
     def get(self, type_id: int, raw: bool = False) -> AdvertisingDataObject | None: ...
 
     def get(self, type_id: int, raw: bool = False) -> AdvertisingDataObject | None:
@@ -2108,9 +2054,6 @@ class AdvertisingData:
         return separator.join(
             [AdvertisingData.ad_data_to_string(x[0], x[1]) for x in self.ad_structures]
         )
-
-    def __str__(self):
-        return self.to_string()
 
 
 # -----------------------------------------------------------------------------
