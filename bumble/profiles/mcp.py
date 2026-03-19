@@ -373,10 +373,6 @@ class MediaControlServiceProxy(
         self.lock = asyncio.Lock()
         self.media_control_point_notifications = asyncio.Queue()
 
-        for field, uuid in self._CHARACTERISTICS.items():
-            if characteristics := service_proxy.get_characteristics_by_uuid(uuid):
-                setattr(self, field, characteristics[0])
-
     async def subscribe_characteristics(self) -> None:
         if self.media_control_point:
             await self.media_control_point.subscribe(self._on_media_control_point)
