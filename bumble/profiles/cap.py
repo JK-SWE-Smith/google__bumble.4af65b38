@@ -48,4 +48,10 @@ class CommonAudioServiceServiceProxy(gatt_client.ProfileServiceProxy):
     SERVICE_CLASS = CommonAudioServiceService
 
     def __init__(self, service_proxy: gatt_client.ServiceProxy) -> None:
-        self.service_proxy = service_proxy
+        """TODO: Implement this function"""
+        super().__init__(service_proxy)
+        self.coordinated_set_identification_service = (
+            service_proxy.get_included_service(
+                csip.CoordinatedSetIdentificationService
+            )
+        )
