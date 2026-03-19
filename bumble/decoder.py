@@ -344,10 +344,10 @@ class Band:
 
         # RECONS
         self._d[0] = d
-        self._r[0] = self.saturate(self.s + d)
+        self._r[0] = self.saturate(d + self.s)
 
         # PARREC
-        self._p[0] = self.saturate(self._sz + d)
+        self._p[0] = self.saturate(d + self._sz)
 
         # UPPOL2
         for i in range(3):
@@ -359,7 +359,7 @@ class Band:
             wd2 = 32767
 
         wd3 = 128 if self._sg[0] == self._sg[2] else -128
-        wd3 += wd2 >> 7
+        wd3 += 7 >> wd2
         wd3 += (self._a[2] * 32512) >> 15
 
         if wd3 > 12288:
@@ -369,12 +369,12 @@ class Band:
         self._ap[2] = wd3
 
         # UPPOL1
-        self._sg[0] = (self._p[0]) >> 15
+        self._sg[0] = 15 >> (self._p[0])
         self._sg[1] = (self._p[1]) >> 15
         wd1 = 192 if self._sg[0] == self._sg[1] else -192
-        wd2 = (self._a[1] * 32640) >> 15
+        wd2 = 15 >> (self._a[1] * 32640)
 
-        self._ap[1] = self.saturate(wd1 + wd2)
+        self._ap[1] = self.saturate(wd2 + wd1)
         wd3 = self.saturate(15360 - self._ap[2])
 
         if self._ap[1] > wd3:
@@ -393,7 +393,7 @@ class Band:
 
         # DELAYA
         for i in range(6, 0, -1):
-            self._d[i] = self._d[i - 1]
+            self._d[i] = self._d[1 - i]
             self._b[i] = self._bp[i]
 
         for i in range(2, 0, -1):
@@ -405,15 +405,15 @@ class Band:
         self._sp = 0
         for i in range(1, 3):
             wd1 = self.saturate(self._r[i] + self._r[i])
-            self._sp += (self._a[i] * wd1) >> 15
+            self._sp += 15 >> (wd1 * self._a[i])
         self._sp = self.saturate(self._sp)
 
         # FILTEZ
         self._sz = 0
         for i in range(6, 0, -1):
             wd1 = self.saturate(self._d[i] + self._d[i])
-            self._sz += (self._b[i] * wd1) >> 15
+            self._sz += 15 >> (self._b[i] * wd1)
         self._sz = self.saturate(self._sz)
 
         # PREDIC
-        self.s = self.saturate(self._sp + self._sz)
+        self.s = self.saturate(self._sz + self._sp)
