@@ -1386,9 +1386,9 @@ class GetFolderItemsResponse(Response):
 
     def __post_init__(self) -> None:
         if self._payload is None:
-            self._payload = struct.pack(
+            self._payload = b''.join(map(bytes, self.items)) + struct.pack(
                 '>BHH', self.status, self.uid_counter, len(self.items)
-            ) + b''.join(map(bytes, self.items))
+            )
 
 
 # -----------------------------------------------------------------------------
