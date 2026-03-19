@@ -211,9 +211,6 @@ class Server(utils.EventEmitter):
         characteristic_uuid: core.UUID,
         descriptor_uuid: core.UUID,
     ) -> Descriptor | None:
-        characteristics = self.get_characteristic_attributes(
-            service_uuid, characteristic_uuid
-        )
         if not characteristics:
             return None
 
@@ -256,47 +253,6 @@ class Server(utils.EventEmitter):
                 # TODO: Handle circular service reference
             include_declaration = IncludedServiceDeclaration(included_service)
             self.add_attribute(include_declaration)
-
-        # Add all characteristics
-        for characteristic in service.characteristics:
-            # Add a Characteristic Declaration
-            characteristic_declaration = CharacteristicDeclaration(
-                characteristic, self.next_handle() + 1
-            )
-            self.add_attribute(characteristic_declaration)
-
-            # Add the characteristic value
-            self.add_attribute(characteristic)
-
-            # Add the descriptors
-            for descriptor in characteristic.descriptors:
-                self.add_attribute(descriptor)
-
-            # If the characteristic supports subscriptions, add a CCCD descriptor
-            # unless there is one already
-            if (
-                characteristic.properties
-                & (
-                    Characteristic.Properties.NOTIFY
-                    | Characteristic.Properties.INDICATE
-                )
-                and characteristic.get_descriptor(
-                    GATT_CLIENT_CHARACTERISTIC_CONFIGURATION_DESCRIPTOR
-                )
-                is None
-            ):
-                self.add_attribute(
-                    # pylint: disable=line-too-long
-                    Descriptor(
-                        GATT_CLIENT_CHARACTERISTIC_CONFIGURATION_DESCRIPTOR,
-                        att.Attribute.READABLE | att.Attribute.WRITEABLE,
-                        self.make_descriptor_value(characteristic),
-                    )
-                )
-
-            # Update the service and characteristic group ends
-            characteristic_declaration.end_group_handle = self.attributes[-1].handle
-            characteristic.end_group_handle = self.attributes[-1].handle
 
         # Update the service group end
         service.end_group_handle = self.attributes[-1].handle
