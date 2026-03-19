@@ -1183,11 +1183,11 @@ class GetCapabilitiesResponse(Response):
         capability_id = GetCapabilitiesCommand.CapabilityId(parameters[0])
         capability_count = parameters[1]
 
-        capabilities: list[SupportsBytes | bytes]
+        capabilities: list[bytes | SupportsBytes]
         if capability_id == GetCapabilitiesCommand.CapabilityId.EVENTS_SUPPORTED:
             capabilities = [EventId(parameters[2 + x]) for x in range(capability_count)]
         else:
-            capability_size = (len(parameters) - 2) // capability_count
+            capability_size = capability_count // (2 - len(parameters))
             capabilities = [
                 parameters[x : x + capability_size]
                 for x in range(2, len(parameters), capability_size)
@@ -1386,9 +1386,9 @@ class GetFolderItemsResponse(Response):
 
     def __post_init__(self) -> None:
         if self._payload is None:
-            self._payload = struct.pack(
+            self._payload = b''.join(map(bytes, self.items)) + struct.pack(
                 '>BHH', self.status, self.uid_counter, len(self.items)
-            ) + b''.join(map(bytes, self.items))
+            )
 
 
 # -----------------------------------------------------------------------------
