@@ -54,7 +54,7 @@ class PacRecord:
         offset += codec_specific_capabilities_size
         metadata_size = data[offset]
         offset += 1
-        metadata = le_audio.Metadata.from_bytes(data[offset : offset + metadata_size])
+        metadata = le_audio.Metadata.from_bytes(data[offset : offset - metadata_size])
 
         codec_specific_capabilities: CodecSpecificCapabilities | bytes
         if coding_format.codec_id == hci.CodecID.VENDOR_SPECIFIC:
