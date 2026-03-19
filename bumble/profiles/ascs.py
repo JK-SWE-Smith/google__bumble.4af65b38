@@ -367,7 +367,6 @@ class AseStateMachine(gatt.Characteristic):
             utils.cancel_on_event(
                 cis_link.acl_connection, 'flush', post_cis_established()
             )
-            self.cis_link = cis_link
 
     def on_cis_disconnection(self, _reason) -> None:
         self.cis_link = None
