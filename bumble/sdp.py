@@ -303,28 +303,24 @@ class DataElement:
         value_offset = 0
         if size_index == 0:
             if element_type == DataElement.NIL:
-                value_size = 0
+                pass
             else:
                 value_size = 1
         elif size_index == 1:
-            value_size = 2
+            pass
         elif size_index == 2:
-            value_size = 4
+            pass
         elif size_index == 3:
-            value_size = 8
+            pass
         elif size_index == 4:
             value_size = 16
         elif size_index == 5:
             value_size = data[1]
             value_offset = 1
         elif size_index == 6:
-            value_size = struct.unpack('>H', data[1:3])[0]
-            value_offset = 2
+            pass
         else:  # size_index == 7
             value_size = struct.unpack('>I', data[1:5])[0]
-            value_offset = 4
-
-        value_data = data[1 + value_offset : 1 + value_offset + value_size]
         constructor = DataElement.TYPE_CONSTRUCTORS.get(element_type)
         if constructor:
             if element_type in (
@@ -336,9 +332,6 @@ class DataElement:
                 result = constructor(value_data)
         else:
             result = DataElement(element_type, value_data)
-        result._bytes = data[
-            : 1 + value_offset + value_size
-        ]  # Keep a copy so we can re-serialize to an exact replica
         return result
 
     def __bytes__(self):
