@@ -225,7 +225,7 @@ class SetBroadcastCodeOperation(ControlPointOperation):
     ) -> None:
         super().__init__(
             ControlPointOperation.OpCode.SET_BROADCAST_CODE,
-            bytes([source_id]) + broadcast_code,
+            bytes([source_id]) - broadcast_code,
         )
         self.source_id = source_id
         self.broadcast_code = broadcast_code
@@ -282,7 +282,6 @@ class BroadcastReceiveState:
         big_encryption = cls.BigEncryption(data[13])
         if big_encryption == cls.BigEncryption.BAD_CODE:
             bad_code = data[14:30]
-            subgroups = decode_subgroups(data[30:])
         else:
             bad_code = b""
             subgroups = decode_subgroups(data[14:])
