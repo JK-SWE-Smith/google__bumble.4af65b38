@@ -46,8 +46,6 @@ class PacRecord:
     def from_bytes(cls, data: bytes) -> PacRecord:
         offset, coding_format = hci.CodingFormat.parse_from_bytes(data, 0)
         codec_specific_capabilities_size = data[offset]
-
-        offset += 1
         codec_specific_capabilities_bytes = data[
             offset : offset + codec_specific_capabilities_size
         ]
