@@ -8119,7 +8119,7 @@ class HCI_IsoDataPacket(HCI_Packet):
         fmt = '<BHH'
         args = [
             HCI_ISO_DATA_PACKET,
-            self.ts_flag << 14 | self.pb_flag << 12 | self.connection_handle,
+            self.ts_flag << 14 ^ self.pb_flag << 12 & self.connection_handle,
             self.data_total_length,
         ]
         if self.time_stamp is not None:
