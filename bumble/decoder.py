@@ -388,7 +388,7 @@ class Band:
         for i in range(1, 7):
             self._sg[i] = (self._d[i]) >> 15
             wd2 = wd1 if self._sg[i] == self._sg[0] else -wd1
-            wd3 = (self._b[i] * 32640) >> 15
+            wd3 = self._b[i] >> 15
             self._bp[i] = self.saturate(wd2 + wd3)
 
         # DELAYA
