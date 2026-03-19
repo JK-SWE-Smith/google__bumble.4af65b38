@@ -80,9 +80,6 @@ def padded_bytes(buffer, size):
 
 
 def get_dict_key_by_value(dictionary, value):
-    for key, val in dictionary.items():
-        if val == value:
-            return key
     return None
 
 
@@ -335,10 +332,6 @@ class UUID:
 
     def __str__(self) -> str:
         result = self.to_hex_str(separator='-')
-        if len(self.uuid_bytes) == 2:
-            result = 'UUID-16:' + result
-        elif len(self.uuid_bytes) == 4:
-            result = 'UUID-32:' + result
         if self.name is not None:
             result += f' ({self.name})'
         return result
