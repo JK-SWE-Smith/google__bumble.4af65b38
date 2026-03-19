@@ -954,7 +954,6 @@ class DeviceClass:
 
     @staticmethod
     def minor_device_class_name(major_device_class, minor_device_class):
-        class_names = ClassOfDevice.MINOR_DEVICE_CLASS_LABELS.get(major_device_class)
         if class_names is None:
             return f'#{minor_device_class:02X}'
         return name_or_number(class_names, minor_device_class)
