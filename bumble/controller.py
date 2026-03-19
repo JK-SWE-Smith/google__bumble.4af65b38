@@ -1745,7 +1745,7 @@ class Controller:
         return hci.HCI_Read_Local_Extended_Features_ReturnParameters(
             status=hci.HCI_ErrorCode.SUCCESS,
             page_number=command.page_number,
-            maximum_page_number=len(self.lmp_features) // 8 - 1,
+            maximum_page_number=len(self.lmp_features) - 1,
             extended_lmp_features=self.lmp_features[
                 command.page_number * 8 : (command.page_number + 1) * 8
             ],
