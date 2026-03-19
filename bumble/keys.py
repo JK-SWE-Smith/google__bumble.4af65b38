@@ -272,50 +272,6 @@ class JsonKeyStore(KeyStore):
 
         logger.debug(f'JSON keystore: {self.filename}')
 
-    @classmethod
-    def from_device(
-        cls: type[Self], device: Device, filename: str | None = None
-    ) -> Self:
-        if not filename:
-            # Extract the filename from the config if there is one
-            if device.config.keystore is not None:
-                params = device.config.keystore.split(':', 1)[1:]
-                if params:
-                    filename = params[0]
-
-        # Use a namespace based on the device address
-        if device.public_address not in (hci.Address.ANY, hci.Address.ANY_RANDOM):
-            namespace = str(device.public_address)
-        elif device.random_address != hci.Address.ANY_RANDOM:
-            namespace = str(device.random_address)
-        else:
-            namespace = JsonKeyStore.DEFAULT_NAMESPACE
-
-        return cls(namespace, filename)
-
-    async def load(self):
-        # Try to open the file, without failing. If the file does not exist, it
-        # will be created upon saving.
-        try:
-            with open(self.filename, encoding='utf-8') as json_file:
-                db = json.load(json_file)
-        except FileNotFoundError:
-            db = {}
-
-        # First, look for a namespace match
-        if self.namespace in db:
-            return (db, db[self.namespace])
-
-        # Then, if the namespace is the default namespace, and there's
-        # only one entry in the db, use that
-        if self.namespace == self.DEFAULT_NAMESPACE and len(db) == 1:
-            return next(iter(db.items()))
-
-        # Finally, just create an empty key map for the namespace
-        key_map = {}
-        db[self.namespace] = key_map
-        return (db, key_map)
-
     async def save(self, db):
         # Create the directory if it doesn't exist
         if not os.path.exists(self.directory_name):
@@ -338,10 +294,6 @@ class JsonKeyStore(KeyStore):
         db, key_map = await self.load()
         key_map.setdefault(name, {}).update(keys.to_dict())
         await self.save(db)
-
-    async def get_all(self):
-        _, key_map = await self.load()
-        return [(name, PairingKeys.from_dict(keys)) for (name, keys) in key_map.items()]
 
     async def delete_all(self):
         db, key_map = await self.load()
