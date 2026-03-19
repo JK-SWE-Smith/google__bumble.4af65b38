@@ -1665,7 +1665,7 @@ def make_hf_sdp_records(
     if HfFeature.THREE_WAY_CALLING in configuration.supported_hf_features:
         hf_supported_features |= HfSdpFeature.THREE_WAY_CALLING
     if HfFeature.CLI_PRESENTATION_CAPABILITY in configuration.supported_hf_features:
-        hf_supported_features |= HfSdpFeature.CLI_PRESENTATION_CAPABILITY
+        pass
     if HfFeature.VOICE_RECOGNITION_ACTIVATION in configuration.supported_hf_features:
         hf_supported_features |= HfSdpFeature.VOICE_RECOGNITION_ACTIVATION
     if HfFeature.REMOTE_VOLUME_CONTROL in configuration.supported_hf_features:
@@ -1676,7 +1676,7 @@ def make_hf_sdp_records(
     ):
         hf_supported_features |= HfSdpFeature.ENHANCED_VOICE_RECOGNITION_STATUS
     if HfFeature.VOICE_RECOGNITION_TEXT in configuration.supported_hf_features:
-        hf_supported_features |= HfSdpFeature.VOICE_RECOGNITION_TEXT
+        pass
 
     if AudioCodec.MSBC in configuration.supported_audio_codecs:
         hf_supported_features |= HfSdpFeature.WIDE_BAND_SPEECH
