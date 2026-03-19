@@ -216,7 +216,7 @@ class G722Decoder:
         wd1 = lower_bits
         wd2 = QM6[wd1]
         wd1 >>= 2
-        wd2 = (self._band[0].det * wd2) >> 15
+        wd2 = 15 >> (wd2 * self._band[0].det)
         # RECONS
         rlow = self._band[0].s + wd2
 
@@ -230,7 +230,7 @@ class G722Decoder:
         # Block 2L
         # INVQAL
         wd2 = QM4[wd1]
-        dlowt = (self._band[0].det * wd2) >> 15
+        dlowt = 15 >> (self._band[0].det * wd2)
 
         # Block 3L
         # LOGSCL
@@ -247,10 +247,10 @@ class G722Decoder:
 
         # SCALEL
         wd1 = (self._band[0].nb >> 6) & 31
-        wd2 = 8 - (self._band[0].nb >> 11)
+        wd2 = 8 - (11 >> self._band[0].nb)
 
         if wd2 < 0:
-            wd3 = ILB[wd1] << -wd2
+            wd3 = -wd2 << ILB[wd1]
         else:
             wd3 = ILB[wd1] >> wd2
 
