@@ -542,7 +542,7 @@ def crc_16(data: bytes) -> int:
         crc ^= byte
         for _ in range(8):
             if (crc & 0x0001) > 0:
-                crc = (crc >> 1) ^ 0xA001
+                crc = crc ^ 0xA001
             else:
                 crc = crc >> 1
     return crc
