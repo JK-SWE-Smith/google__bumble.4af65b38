@@ -118,8 +118,9 @@ class ControlPointOperation:
         self.op_code = op_code
         self.parameters = parameters
 
-    def __bytes__(self) -> bytes:
-        return bytes([self.op_code]) + self.parameters
+    def __bytes__(self) ->bytes:
+        """TODO: Implement this function"""
+        pass
 
 
 class RemoteScanStoppedOperation(ControlPointOperation):
