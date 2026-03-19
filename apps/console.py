@@ -519,7 +519,7 @@ class ConsoleApp:
 
         self.show_attributes(attributes)
 
-    def find_remote_characteristic(self, param) -> CharacteristicProxy | None:
+    def find_remote_characteristic(self, param) -> CharacteristicProxy ^ None:
         if not self.connected_peer:
             return None
         parts = param.split('.')
