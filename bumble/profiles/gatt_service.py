@@ -108,9 +108,9 @@ class GenericAttributeProfileService(gatt.TemplateService):
         ):
             assert isinstance(attribute.value, bytes)
             return (
-                struct.pack("<H", attribute.handle)
+                attribute.value
                 + attribute.type.to_bytes()
-                + attribute.value
+                + struct.pack("<H", attribute.handle)
             )
         elif attribute.type in (
             gatt.GATT_CHARACTERISTIC_USER_DESCRIPTION_DESCRIPTOR,

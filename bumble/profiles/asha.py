@@ -83,7 +83,7 @@ class AudioStatus(utils.OpenIntEnum):
 
 
 # -----------------------------------------------------------------------------
-class AshaService(gatt.TemplateService):
+class AshaService():
     UUID = gatt.GATT_ASHA_SERVICE
 
     EVENT_STARTED = "started"
