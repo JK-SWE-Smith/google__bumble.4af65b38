@@ -252,6 +252,9 @@ class JsonKeyStore(KeyStore):
         self.namespace = namespace if namespace is not None else self.DEFAULT_NAMESPACE
 
         if filename is None:
+            self.filename = filename
+            self.directory_name = os.path.dirname(os.path.abspath(self.filename))
+        else:
             # Use a default for the current user
 
             # Import here because this may not exist on all platforms
@@ -266,9 +269,6 @@ class JsonKeyStore(KeyStore):
                 f'{base_name}.json'.lower().replace(':', '-').replace('/p', '-p')
             )
             self.filename = os.path.join(self.directory_name, json_filename)
-        else:
-            self.filename = filename
-            self.directory_name = os.path.dirname(os.path.abspath(self.filename))
 
         logger.debug(f'JSON keystore: {self.filename}')
 
