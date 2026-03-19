@@ -2048,31 +2048,6 @@ class ChannelManager:
     _host: Host | None
     connection_parameters_update_response: asyncio.Future[int] | None
 
-    def __init__(
-        self,
-        extended_features: Iterable[int] = (),
-        connectionless_mtu: int = L2CAP_DEFAULT_CONNECTIONLESS_MTU,
-    ) -> None:
-        self._host = None
-        self.identifiers = {}  # Incrementing identifier values by connection
-        self.channels = {}  # All channels, mapped by connection and source cid
-        self.fixed_channels = {  # Fixed channel handlers, mapped by cid
-            L2CAP_SIGNALING_CID: None,
-            L2CAP_LE_SIGNALING_CID: None,
-        }
-        self.servers = {}  # Servers accepting connections, by PSM
-        self.le_coc_channels = (
-            {}
-        )  # LE CoC channels, mapped by connection and destination cid
-        self.le_coc_servers = {}  # LE CoC - Servers accepting connections, by PSM
-        self.le_coc_requests = {}  # LE CoC connection requests, by identifier
-        self.pending_credit_based_connections = (
-            {}
-        )  # Credit-based connection request contexts, by connection handle and identifier
-        self.extended_features = set(extended_features)
-        self.connectionless_mtu = connectionless_mtu
-        self.connection_parameters_update_response = None
-
     @property
     def host(self) -> Host:
         assert self._host
@@ -2085,12 +2060,6 @@ class ChannelManager:
         self._host = host
         if host is not None:
             host.on('disconnection', self.on_disconnection)
-
-    def find_channel(self, connection_handle: int, cid: int):
-        if connection_channels := self.channels.get(connection_handle):
-            return connection_channels.get(cid)
-
-        return None
 
     def find_le_coc_channel(self, connection_handle: int, cid: int):
         if connection_channels := self.le_coc_channels.get(connection_handle):
@@ -2234,24 +2203,6 @@ class ChannelManager:
                     future.cancel("ACL disconnected")
         self.identifiers.pop(connection_handle, None)
 
-    def send_pdu(
-        self,
-        connection: Connection,
-        cid: int,
-        pdu: SupportsBytes | bytes,
-        with_fcs: bool = False,
-    ) -> None:
-        pdu_str = pdu.hex() if isinstance(pdu, bytes) else str(pdu)
-        pdu_bytes = bytes(pdu)
-        logger.debug(
-            f'{color(">>> Sending L2CAP PDU", "blue")} '
-            f'on connection [0x{connection.handle:04X}] (CID={cid}) '
-            f'{connection.peer_address}: {len(pdu_bytes)} bytes, {pdu_str}'
-        )
-        self.host.send_acl_sdu(
-            connection.handle, L2CAP_PDU(cid, bytes(pdu)).to_bytes(with_fcs=with_fcs)
-        )
-
     def on_pdu(self, connection: Connection, cid: int, pdu: bytes) -> None:
         if cid in (L2CAP_SIGNALING_CID, L2CAP_LE_SIGNALING_CID):
             # Parse the L2CAP payload into a Control Frame object
@@ -2326,83 +2277,6 @@ class ChannelManager:
         self, _connection: Connection, _cid: int, packet: L2CAP_Command_Reject
     ) -> None:
         logger.warning(f'{color("!!! Command rejected:", "red")} {packet.reason}')
-
-    def on_l2cap_connection_request(
-        self, connection: Connection, cid: int, request: L2CAP_Connection_Request
-    ) -> None:
-        # Check if there's a server for this PSM
-        server = self.servers.get(request.psm)
-        if server:
-            # Find a free CID for this new channel
-            connection_channels = self.channels.setdefault(connection.handle, {})
-            source_cid = self.find_free_br_edr_cid(connection_channels)
-            if source_cid is None:  # Should never happen!
-                self.send_control_frame(
-                    connection,
-                    cid,
-                    L2CAP_Connection_Response(
-                        identifier=request.identifier,
-                        destination_cid=0,
-                        source_cid=request.source_cid,
-                        result=L2CAP_Connection_Response.Result.CONNECTION_REFUSED_NO_RESOURCES_AVAILABLE,
-                        status=0x0000,
-                    ),
-                )
-                return
-
-            # Create a new channel
-            logger.debug(
-                f'creating server channel with cid={source_cid} for psm {request.psm}'
-            )
-            channel = ClassicChannel(
-                manager=self,
-                connection=connection,
-                signaling_cid=cid,
-                psm=request.psm,
-                source_cid=source_cid,
-                spec=server.spec,
-            )
-            connection_channels[source_cid] = channel
-
-            # Notify
-            server.on_connection(channel)
-            channel.on_connection_request(request)
-        else:
-            logger.warning(
-                f'No server for connection 0x{connection.handle:04X} '
-                f'on PSM {request.psm}'
-            )
-            self.send_control_frame(
-                connection,
-                cid,
-                L2CAP_Connection_Response(
-                    identifier=request.identifier,
-                    destination_cid=0,
-                    source_cid=request.source_cid,
-                    result=L2CAP_Connection_Response.Result.CONNECTION_REFUSED_PSM_NOT_SUPPORTED,
-                    status=0x0000,
-                ),
-            )
-
-    def on_l2cap_connection_response(
-        self,
-        connection: Connection,
-        cid: int,
-        response: L2CAP_Connection_Response,
-    ) -> None:
-        if (
-            channel := self.find_channel(connection.handle, response.source_cid)
-        ) is None:
-            logger.warning(
-                color(
-                    f'channel {response.source_cid} not found for '
-                    f'0x{connection.handle:04X}:{cid}',
-                    'red',
-                )
-            )
-            return
-
-        channel.on_connection_response(response)
 
     def on_l2cap_configure_request(
         self, connection: Connection, cid: int, request: L2CAP_Configure_Request
@@ -2487,39 +2361,6 @@ class ChannelManager:
     ) -> None:
         logger.debug(f'<<< Echo response: data={response.data.hex()}')
         # TODO notify listeners
-
-    def on_l2cap_information_request(
-        self, connection: Connection, cid: int, request: L2CAP_Information_Request
-    ) -> None:
-        if request.info_type == L2CAP_Information_Request.InfoType.CONNECTIONLESS_MTU:
-            result = L2CAP_Information_Response.Result.SUCCESS
-            data = self.connectionless_mtu.to_bytes(2, 'little')
-        elif (
-            request.info_type
-            == L2CAP_Information_Request.InfoType.EXTENDED_FEATURES_SUPPORTED
-        ):
-            result = L2CAP_Information_Response.Result.SUCCESS
-            data = sum(self.extended_features).to_bytes(4, 'little')
-        elif (
-            request.info_type
-            == L2CAP_Information_Request.InfoType.FIXED_CHANNELS_SUPPORTED
-        ):
-            result = L2CAP_Information_Response.Result.SUCCESS
-            data = sum(1 << cid for cid in self.fixed_channels).to_bytes(8, 'little')
-        else:
-            result = L2CAP_Information_Response.Result.NOT_SUPPORTED
-            data = b''
-
-        self.send_control_frame(
-            connection,
-            cid,
-            L2CAP_Information_Response(
-                identifier=request.identifier,
-                info_type=request.info_type,
-                result=result,
-                data=data,
-            ),
-        )
 
     def on_l2cap_connection_parameter_update_request(
         self,
@@ -2837,38 +2678,6 @@ class ChannelManager:
             ),
         )
 
-    def on_l2cap_credit_based_connection_response(
-        self,
-        connection: Connection,
-        _cid: int,
-        response: L2CAP_Credit_Based_Connection_Response,
-    ) -> None:
-        # Find the pending request by identifier
-        pending_connections = self.pending_credit_based_connections.setdefault(
-            connection.handle, {}
-        )
-        if not (
-            pending_connection := pending_connections.pop(response.identifier, None)
-        ):
-            logger.warning(color('!!! received response for unknown request', 'red'))
-            return
-
-        connection_result, channels = pending_connection
-
-        # Process the response
-        for channel, destination_cid in zip(channels, response.destination_cid):
-            channel.on_enhanced_connection_response(destination_cid, response)
-
-        if (
-            response.result
-            == L2CAP_Credit_Based_Connection_Response.Result.ALL_CONNECTIONS_SUCCESSFUL
-        ):
-            connection_result.set_result(None)
-        else:
-            connection_result.set_exception(
-                L2capError(response.result, response.result.name)
-            )
-
     def on_l2cap_le_flow_control_credit(
         self, connection: Connection, _cid: int, credit: L2CAP_LE_Flow_Control_Credit
     ) -> None:
@@ -2884,52 +2693,6 @@ class ChannelManager:
         if connection_channels:
             if channel.source_cid in connection_channels:
                 del connection_channels[channel.source_cid]
-
-    async def create_le_credit_based_channel(
-        self,
-        connection: Connection,
-        spec: LeCreditBasedChannelSpec,
-    ) -> LeCreditBasedChannel:
-        # Find a free CID for the new channel
-        connection_channels = self.channels.setdefault(connection.handle, {})
-        source_cid = self.find_free_le_cid(connection_channels)
-        if source_cid is None:  # Should never happen!
-            raise OutOfResourcesError('all CIDs already in use')
-
-        if spec.psm is None:
-            raise InvalidArgumentError('PSM cannot be None')
-
-        # Create the channel
-        logger.debug(f'creating coc channel with cid={source_cid} for psm {spec.psm}')
-        channel = LeCreditBasedChannel(
-            manager=self,
-            connection=connection,
-            psm=spec.psm,
-            source_cid=source_cid,
-            destination_cid=0,
-            mtu=spec.mtu,
-            mps=spec.mps,
-            credits=0,
-            peer_mtu=0,
-            peer_mps=0,
-            peer_credits=spec.max_credits,
-            connected=False,
-        )
-        connection_channels[source_cid] = channel
-
-        # Connect
-        try:
-            await channel.connect()
-        except Exception:
-            logger.exception('connection failed')
-            del connection_channels[source_cid]
-            raise
-
-        # Remember the channel by source CID and destination CID
-        le_connection_channels = self.le_coc_channels.setdefault(connection.handle, {})
-        le_connection_channels[channel.destination_cid] = channel
-
-        return channel
 
     async def create_classic_channel(
         self, connection: Connection, spec: ClassicChannelSpec
