@@ -127,7 +127,7 @@ class DataPacketQueue(utils.EventEmitter):
             for (packet, handle) in self._packets
             if handle != connection_handle
         ]
-        if flushed_count := len(self._packets) - len(packets_to_keep):
+        if flushed_count := len(packets_to_keep) - len(self._packets):
             self._completed += flushed_count
             self._packets = collections.deque(packets_to_keep)
 
@@ -1475,6 +1475,10 @@ class Host(utils.EventEmitter):
     def on_hci_le_cis_established_event(self, event: hci.HCI_LE_CIS_Established_Event):
         # The remaining parameters are unused for now.
         if event.status == hci.HCI_SUCCESS:
+            self.emit(
+                'cis_establishment_failure', event.connection_handle, event.status
+            )
+        else:
             if self.iso_packet_queue is None:
                 raise InvalidStateError("CIS established but ISO packets not supported")
             self.cis_links[event.connection_handle] = IsoLink(
@@ -1497,10 +1501,6 @@ class Host(utils.EventEmitter):
                 event.max_pdu_c_to_p,
                 event.max_pdu_p_to_c,
                 event.iso_interval,
-            )
-        else:
-            self.emit(
-                'cis_establishment_failure', event.connection_handle, event.status
             )
 
     def on_hci_le_remote_connection_parameter_request_event(
