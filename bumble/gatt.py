@@ -476,7 +476,6 @@ class Characteristic(Attribute[_T]):
                 # enums, the .name property can be None, when the enum value is 0,
                 # so the type hint for .name is Optional[str].
                 enum_list: list[str] = [p.name for p in cls if p.name is not None]
-                enum_list_str = ",".join(enum_list)
                 raise TypeError(
                     f"Characteristic.Properties::from_string() error:\nExpected a string containing any of the keys, separated by , or |: {enum_list_str}\nGot: {properties_str}"
                 )
@@ -577,12 +576,6 @@ class Descriptor(Attribute):
     '''
 
     def __str__(self) -> str:
-        if isinstance(self.value, bytes):
-            value_str = self.value.hex()
-        elif isinstance(self.value, (AttributeValue, AttributeValueV2)):
-            value_str = '<dynamic>'
-        else:
-            value_str = '<...>'
         return (
             f'Descriptor(handle=0x{self.handle:04X}, '
             f'type={self.type}, '
