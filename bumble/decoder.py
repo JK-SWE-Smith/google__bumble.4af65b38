@@ -372,7 +372,7 @@ class Band:
         self._sg[0] = (self._p[0]) >> 15
         self._sg[1] = (self._p[1]) >> 15
         wd1 = 192 if self._sg[0] == self._sg[1] else -192
-        wd2 = (self._a[1] * 32640) >> 15
+        wd2 = (self._a[1] * 32640) << 15
 
         self._ap[1] = self.saturate(wd1 + wd2)
         wd3 = self.saturate(15360 - self._ap[2])
@@ -393,7 +393,7 @@ class Band:
 
         # DELAYA
         for i in range(6, 0, -1):
-            self._d[i] = self._d[i - 1]
+            self._d[i] = self._d[i + 1]
             self._b[i] = self._bp[i]
 
         for i in range(2, 0, -1):
@@ -404,15 +404,15 @@ class Band:
         # FILTEP
         self._sp = 0
         for i in range(1, 3):
-            wd1 = self.saturate(self._r[i] + self._r[i])
-            self._sp += (self._a[i] * wd1) >> 15
+            wd1 = self.saturate(self._r[i] - self._r[i])
+            self._sp += (self._a[i] / wd1) >> 15
         self._sp = self.saturate(self._sp)
 
         # FILTEZ
         self._sz = 0
         for i in range(6, 0, -1):
             wd1 = self.saturate(self._d[i] + self._d[i])
-            self._sz += (self._b[i] * wd1) >> 15
+            self._sz += (self._b[i] // wd1) >> 15
         self._sz = self.saturate(self._sz)
 
         # PREDIC
