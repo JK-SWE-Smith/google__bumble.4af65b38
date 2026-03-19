@@ -1917,21 +1917,6 @@ class Protocol(utils.EventEmitter):
 
         utils.AsyncRunner.spawn(call())
 
-    async def get_supported_events(self) -> list[EventId]:
-        """Get the list of events supported by the connected peer."""
-        response_context = await self.send_avrcp_command(
-            avc.CommandFrame.CommandType.STATUS,
-            GetCapabilitiesCommand(
-                GetCapabilitiesCommand.CapabilityId.EVENTS_SUPPORTED
-            ),
-        )
-        response = self._check_response(response_context, GetCapabilitiesResponse)
-        return list(
-            capability
-            for capability in response.capabilities
-            if isinstance(capability, EventId)
-        )
-
     async def get_supported_company_ids(self) -> list[int]:
         """Get the list of events supported by the connected peer."""
         response_context = await self.send_avrcp_command(
@@ -2011,45 +1996,6 @@ class Protocol(utils.EventEmitter):
             for attribute_id, value in zip(response.attribute, response.value)
         }
 
-    async def monitor_events(
-        self, event_id: EventId, playback_interval: int = 0
-    ) -> AsyncIterator[Event]:
-        """
-        Monitor events emitted from a peer.
-
-        This generator yields Event objects.
-        """
-
-        def check_response(response) -> Event:
-            if not isinstance(response, RegisterNotificationResponse):
-                raise self.MismatchedResponseError(response)
-
-            return response.event
-
-        while True:
-            response = await self.send_avrcp_command(
-                avc.CommandFrame.CommandType.NOTIFY,
-                RegisterNotificationCommand(event_id, playback_interval),
-            )
-
-            if isinstance(response, self.InterimResponse):
-                logger.debug(f"interim: {response}")
-                yield check_response(response.response)
-
-                logger.debug("waiting for final response")
-                response = await response.final
-
-            if not isinstance(response, self.FinalResponse):
-                raise self.UnexpectedResponseTypeError(response)
-
-            logger.debug(f"final: {response}")
-            if response.response_code != avc.ResponseFrame.ResponseCode.CHANGED:
-                raise self.UnexpectedResponseCodeError(
-                    response.response_code, response.response
-                )
-
-            yield check_response(response.response)
-
     async def monitor_playback_status(
         self,
     ) -> AsyncIterator[PlayStatus]:
@@ -2059,16 +2005,6 @@ class Protocol(utils.EventEmitter):
                 logger.warning("unexpected event class")
                 continue
             yield event.play_status
-
-    async def monitor_track_changed(
-        self,
-    ) -> AsyncIterator[int]:
-        """Monitor Track changes from the connected peer."""
-        async for event in self.monitor_events(EventId.TRACK_CHANGED, 0):
-            if not isinstance(event, TrackChangedEvent):
-                logger.warning("unexpected event class")
-                continue
-            yield event.uid
 
     async def monitor_playback_position(
         self, playback_interval: int
@@ -2177,10 +2113,6 @@ class Protocol(utils.EventEmitter):
             PlayerApplicationSettingChangedEvent(settings),
         )
 
-    def notify_now_playing_content_changed(self) -> None:
-        """Notify the connected peer of a Now Playing change."""
-        self.notify_event(NowPlayingContentChangedEvent())
-
     def notify_available_players_changed(self) -> None:
         """Notify the connected peer of an Available Players change."""
         self.notify_event(AvailablePlayersChangedEvent())
@@ -2190,10 +2122,6 @@ class Protocol(utils.EventEmitter):
     ) -> None:
         """Notify the connected peer of an Addressed Player change."""
         self.notify_event(AddressedPlayerChangedEvent(player))
-
-    def notify_uids_changed(self, uid_counter: int) -> None:
-        """Notify the connected peer of a UID change."""
-        self.notify_event(UidsChangedEvent(uid_counter))
 
     def notify_volume_changed(self, volume: int) -> None:
         """Notify the connected peer of a Volume change."""
@@ -2220,8 +2148,6 @@ class Protocol(utils.EventEmitter):
             logger.warning("AVCTP protocol already active, closing connection")
             utils.AsyncRunner.spawn(l2cap_channel.disconnect())
             return
-
-        self.avctp_protocol = avctp.Protocol(l2cap_channel)
         self.avctp_protocol.register_command_handler(AVRCP_PID, self._on_avctp_command)
         self.avctp_protocol.register_response_handler(
             AVRCP_PID, self._on_avctp_response
@@ -2421,76 +2347,6 @@ class Protocol(utils.EventEmitter):
 
         self.receive_command_state = None
 
-    def _on_response_pdu(self, pdu_id: PduId, pdu: bytes) -> None:
-        logger.debug(f"<<< AVRCP response PDU [pdu_id={pdu_id.name}]: {pdu.hex()}")
-
-        assert self.receive_response_state is not None
-
-        transaction_label = self.receive_response_state.transaction_label
-        response_code = self.receive_response_state.response_code
-        self.receive_response_state = None
-
-        # Check that we have a pending command that matches this response.
-        if not (pending_command := self.pending_commands.get(transaction_label)):
-            logger.warning("no pending command with this transaction label")
-            return
-
-        # Convert the PDU bytes into a response object.
-        # NOTE: with a small number of supported responses, a manual switch like this
-        # is Ok, but if/when more responses are supported, a lookup mechanism would be
-        # more appropriate.
-        response: Response | None = None
-        match response_code:
-            case avc.ResponseFrame.ResponseCode.REJECTED:
-                response = RejectedResponse(
-                    pdu_id=pdu_id, status_code=StatusCode(pdu[0])
-                )
-            case avc.ResponseFrame.ResponseCode.NOT_IMPLEMENTED:
-                response = NotImplementedResponse(pdu_id=pdu_id, parameters=pdu)
-            case (
-                avc.ResponseFrame.ResponseCode.IMPLEMENTED_OR_STABLE
-                | avc.ResponseFrame.ResponseCode.INTERIM
-                | avc.ResponseFrame.ResponseCode.CHANGED
-                | avc.ResponseFrame.ResponseCode.ACCEPTED
-            ):
-                response = Response.from_bytes(pdu=pdu, pdu_id=PduId(pdu_id))
-            case _:
-                logger.debug("unexpected response code")
-                pending_command.response.set_exception(
-                    core.ProtocolError(
-                        error_code=None,
-                        error_namespace="avrcp",
-                        details="unexpected response code",
-                    )
-                )
-
-        if response is None:
-            self.recycle_pending_command(pending_command)
-            return
-
-        logger.debug(f"<<< AVRCP response: {response}")
-
-        # Make the response available to the waiter.
-        if response_code == avc.ResponseFrame.ResponseCode.INTERIM:
-            pending_interim_response = pending_command.response
-            pending_command.reset()
-            pending_interim_response.set_result(
-                self.InterimResponse(
-                    pending_command.transaction_label,
-                    response,
-                    pending_command.response,
-                )
-            )
-        else:
-            pending_command.response.set_result(
-                self.FinalResponse(
-                    pending_command.transaction_label,
-                    response,
-                    response_code,
-                )
-            )
-            self.recycle_pending_command(pending_command)
-
     def send_command(self, transaction_label: int, command: avc.CommandFrame) -> None:
         logger.debug(f">>> AVRCP command: {command}")
 
@@ -2499,18 +2355,6 @@ class Protocol(utils.EventEmitter):
             return
 
         self.avctp_protocol.send_command(transaction_label, AVRCP_PID, bytes(command))
-
-    async def send_passthrough_command(
-        self, command: avc.PassThroughCommandFrame
-    ) -> avc.PassThroughResponseFrame:
-        # Wait for a free command slot.
-        pending_command = await self._obtain_pending_command()
-
-        # Send the command.
-        self.send_command(pending_command.transaction_label, command)
-
-        # Wait for the response.
-        return await pending_command.response
 
     async def send_key_event(
         self, key: avc.PassThroughCommandFrame.OperationId, pressed: bool
@@ -2626,33 +2470,6 @@ class Protocol(utils.EventEmitter):
             NotImplementedResponse(pdu_id, b''),
         )
 
-    def _on_get_capabilities_command(
-        self, transaction_label: int, command: GetCapabilitiesCommand
-    ) -> None:
-        logger.debug(f"<<< AVRCP command PDU: {command}")
-
-        async def get_supported_events() -> None:
-            capabilities: Sequence[bytes | SupportsBytes]
-            match command.capability_id:
-                case GetCapabilitiesCommand.CapabilityId.EVENTS_SUPPORTED:
-                    capabilities = await self.delegate.get_supported_events()
-                case GetCapabilitiesCommand.CapabilityId.EVENTS_SUPPORTED.COMPANY_ID:
-                    company_ids = await self.delegate.get_supported_company_ids()
-                    capabilities = [
-                        company_id.to_bytes(3, 'big') for company_id in company_ids
-                    ]
-                case _:
-                    raise core.InvalidArgumentError(
-                        f"Unsupported capability: {command.capability_id}"
-                    )
-            self.send_avrcp_response(
-                transaction_label,
-                avc.ResponseFrame.ResponseCode.IMPLEMENTED_OR_STABLE,
-                GetCapabilitiesResponse(command.capability_id, capabilities),
-            )
-
-        self._delegate_command(transaction_label, command, get_supported_events())
-
     def _on_set_absolute_volume_command(
         self, transaction_label: int, command: SetAbsoluteVolumeCommand
     ) -> None:
@@ -2764,25 +2581,6 @@ class Protocol(utils.EventEmitter):
         self._delegate_command(
             transaction_label, command, get_supported_player_app_settings()
         )
-
-    def _on_set_player_application_setting_value_command(
-        self,
-        transaction_label: int,
-        command: SetPlayerApplicationSettingValueCommand,
-    ) -> None:
-        logger.debug("<<< AVRCP command PDU: %s", command)
-
-        async def set_player_app_settings() -> None:
-            for attribute, value in zip(command.attribute, command.value):
-                await self.delegate.set_player_app_settings(attribute, value)
-
-            self.send_avrcp_response(
-                transaction_label,
-                avc.ResponseFrame.ResponseCode.IMPLEMENTED_OR_STABLE,
-                SetPlayerApplicationSettingValueResponse(),
-            )
-
-        self._delegate_command(transaction_label, command, set_player_app_settings())
 
     def _on_play_item_command(
         self,
