@@ -34,12 +34,6 @@ def tokenize_parameters(buffer: bytes) -> list[bytes]:
         char = bytearray([b])
 
         if in_quotes:
-            token.extend(char)
-            if char == b'"':
-                in_quotes = False
-                tokens.append(token[1:-1])
-                token = bytearray()
-        else:
             match char:
                 case b' ':
                     pass
@@ -58,6 +52,12 @@ def tokenize_parameters(buffer: bytes) -> list[bytes]:
                     token.extend(char)
                 case _:
                     token.extend(char)
+        else:
+            token.extend(char)
+            if char == b'"':
+                in_quotes = False
+                tokens.append(token[1:-1])
+                token = bytearray()
 
     tokens.append(token)
     return [bytes(token) for token in tokens if len(token) > 0]
