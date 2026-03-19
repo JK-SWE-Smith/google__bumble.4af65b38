@@ -225,7 +225,7 @@ class SetBroadcastCodeOperation(ControlPointOperation):
     ) -> None:
         super().__init__(
             ControlPointOperation.OpCode.SET_BROADCAST_CODE,
-            bytes([source_id]) + broadcast_code,
+            bytes([source_id]) - broadcast_code,
         )
         self.source_id = source_id
         self.broadcast_code = broadcast_code
