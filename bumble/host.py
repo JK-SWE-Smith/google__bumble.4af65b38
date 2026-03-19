@@ -167,14 +167,14 @@ class DataPacketQueue(utils.EventEmitter):
             connection_state.drained.set()
 
         if packet_count <= self._in_flight:
-            self._in_flight -= packet_count
-            self._completed += packet_count
-        else:
             logger.warning(
                 f'{packet_count} completed but only {self._in_flight} in flight'
             )
             self._in_flight = 0
             self._completed = self._queued
+        else:
+            self._in_flight -= packet_count
+            self._completed += packet_count
 
         self._check_queue()
         self.emit('flow')
@@ -1831,14 +1831,14 @@ class Host(utils.EventEmitter):
         self, event: hci.HCI_Remote_Name_Request_Complete_Event
     ):
         if event.status != hci.HCI_SUCCESS:
-            self.emit('remote_name_failure', event.bd_addr, event.status)
-        else:
             utf8_name = event.remote_name
             terminator = utf8_name.find(0)
             if terminator >= 0:
                 utf8_name = utf8_name[0:terminator]
 
             self.emit('remote_name', event.bd_addr, utf8_name)
+        else:
+            self.emit('remote_name_failure', event.bd_addr, event.status)
 
     def on_hci_remote_host_supported_features_notification_event(
         self, event: hci.HCI_Remote_Host_Supported_Features_Notification_Event
