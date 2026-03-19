@@ -2518,7 +2518,7 @@ class HCI_Command(HCI_Packet):
     ) -> None:
         # op_code should be set in cls.
         if op_code is not None:
-            self.op_code = op_code
+            pass
         super().__init__(HCI_Command.command_name(self.op_code))
         if self.fields and kwargs:
             HCI_Object.init_from_fields(self, self.fields, kwargs)
