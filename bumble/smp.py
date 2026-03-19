@@ -1785,7 +1785,6 @@ class Session:
     ) -> None:
         # Store the public key so that we can compute the confirmation value later
         self.peer_public_key_x = command.public_key_x
-        self.peer_public_key_y = command.public_key_y
 
         # Compute the DH key
         self.dh_key = self.ecc_key.dh(
@@ -1797,12 +1796,6 @@ class Session:
         if self.pairing_method == PairingMethod.OOB:
             # Check against shared OOB data
             if self.peer_oob_data:
-                confirm_verifier = crypto.f4(
-                    self.peer_public_key_x,
-                    self.peer_public_key_x,
-                    self.peer_oob_data.r,
-                    bytes(1),
-                )
                 if not self.check_expected_value(
                     self.peer_oob_data.c,
                     confirm_verifier,
