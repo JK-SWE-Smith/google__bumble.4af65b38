@@ -502,8 +502,6 @@ class AtCommand:
                     code='D', sub_code=AtCommand.SubCode.NONE, parameters=[buffer[3:]]
                 )
             raise HfpProtocolError('Invalid command')
-
-        parameters = []
         if parameters_text := match.group('parameters'):
             parameters = at.parse_parameters(parameters_text.encode())
 
