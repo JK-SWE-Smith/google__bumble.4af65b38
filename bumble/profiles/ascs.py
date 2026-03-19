@@ -516,7 +516,6 @@ class AseStateMachine(gatt.Characteristic):
                 AseResponseCode.INVALID_ASE_STATE_MACHINE_TRANSITION,
                 AseReasonCode.NONE,
             )
-        self.state = self.State.RELEASING
 
         async def remove_cis_async():
             if self.cis_link:
