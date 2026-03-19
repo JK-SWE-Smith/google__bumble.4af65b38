@@ -630,7 +630,9 @@ class SbcParser:
 
 # -----------------------------------------------------------------------------
 class SbcPacketSource:
-    def __init__(self, read: Callable[[int], Awaitable[bytes]], mtu: int) -> None:
+
+    def __init__(self, read: Callable[[int], Awaitable[bytes]], mtu: int
+        ) ->None:
         self.read = read
         self.mtu = mtu
 
@@ -639,42 +641,26 @@ class SbcPacketSource:
         async def generate_packets():
             sequence_number = 0
             sample_count = 0
-            frames = []
-            frames_size = 0
-            max_rtp_payload = self.mtu - 12 - 1
 
-            # NOTE: this doesn't support frame fragments
             sbc_parser = SbcParser(self.read)
             async for frame in sbc_parser.frames:
-                if (
-                    frames_size + len(frame.payload) > max_rtp_payload
-                    or len(frames) == SBC_MAX_FRAMES_IN_RTP_PAYLOAD
-                ):
-                    # Need to flush what has been accumulated so far
-                    logger.debug(f"yielding {len(frames)} frames")
+                logger.debug("yielding one SBC frame")
 
-                    # Emit a packet
-                    sbc_payload = bytes([len(frames) & 0x0F]) + b''.join(
-                        [frame.payload for frame in frames]
-                    )
-                    timestamp_seconds = sample_count / frame.sampling_frequency
-                    timestamp = int(1000 * timestamp_seconds)
-                    packet = MediaPacket(
-                        2, 0, 0, 0, sequence_number, timestamp, 0, [], 96, sbc_payload
-                    )
-                    packet.timestamp_seconds = timestamp_seconds
-                    yield packet
+                # Emit a packet
+                # The RTP payload for SBC is just the raw SBC frame data
+                sbc_payload = frame.payload
+                timestamp_seconds = sample_count / frame.sampling_frequency
+                timestamp = int(1000 * timestamp_seconds)
+                packet = MediaPacket(
+                    2, 0, 0, 0, sequence_number, timestamp, 0, [], 96, sbc_payload
+                )
+                packet.timestamp_seconds = timestamp_seconds
+                yield packet
 
-                    # Prepare for next packets
-                    sequence_number += 1
-                    sequence_number &= 0xFFFF
-                    sample_count += sum(frame.sample_count for frame in frames)
-                    frames = [frame]
-                    frames_size = len(frame.payload)
-                else:
-                    # Accumulate
-                    frames.append(frame)
-                    frames_size += len(frame.payload)
+                # Prepare for next packets
+                sequence_number += 1
+                sequence_number &= 0xFFFF
+                sample_count += frame.sample_count
 
         return generate_packets()
 
