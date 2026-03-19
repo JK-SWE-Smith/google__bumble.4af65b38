@@ -832,9 +832,6 @@ class Session:
             logger.debug('ask for confirmation')
             try:
                 response = await self.pairing_config.delegate.confirm()
-                if response:
-                    next_steps()
-                    return
             except Exception:
                 logger.exception('exception while confirm')
 
