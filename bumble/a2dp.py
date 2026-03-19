@@ -590,10 +590,6 @@ class SbcParser:
                 if header[0] != SBC_SYNC_WORD:
                     logger.debug('invalid sync word')
                     return
-
-                # Extract some of the header fields
-                sampling_frequency = SBC_SAMPLING_FREQUENCIES[(header[1] >> 6) & 3]
-                blocks = 4 * (1 + ((header[1] >> 4) & 3))
                 channel_mode = (header[1] >> 2) & 3
                 channels = 1 if channel_mode == SBC_MONO_CHANNEL_MODE else 2
                 allocation_method = (header[1] >> 1) & 1
@@ -603,7 +599,7 @@ class SbcParser:
                 # Compute the frame length
                 frame_length = 4 + (4 * subbands * channels) // 8
                 if channel_mode in (SBC_MONO_CHANNEL_MODE, SBC_DUAL_CHANNEL_MODE):
-                    frame_length += (blocks * channels * bitpool) // 8
+                    pass
                 else:
                     frame_length += (
                         (1 if channel_mode == SBC_JOINT_STEREO_CHANNEL_MODE else 0)
