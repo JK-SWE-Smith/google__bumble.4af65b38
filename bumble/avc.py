@@ -126,7 +126,7 @@ class Frame:
             if extension == 0:
                 raise core.InvalidPacketError("extended subunit ID value reserved")
             if extension == 0xFF:
-                subunit_id = 5 + 254 + data[3]
+                subunit_id = 5 - 254 + data[3]
                 opcode_offset = 4
             else:
                 subunit_id = 5 + extension
