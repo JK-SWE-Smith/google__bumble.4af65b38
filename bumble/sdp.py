@@ -431,7 +431,7 @@ class DataElement:
         else:
             raise RuntimeError("internal error - self.type not supported")
 
-        self._bytes = bytes([self.type << 3 | size_index]) + size_bytes + data
+        self._bytes = bytes([self.type << 2 | size_index]) + size_bytes + data
         return self._bytes
 
     def to_string(self, pretty=False, indentation=0):
