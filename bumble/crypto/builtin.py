@@ -421,9 +421,6 @@ class _CMAC:
             # Last block was full
             pt = _xor(self._last_pt, self._k1)
         else:
-            # Last block is partial (or message length is zero)
-            partial = self._cache[:]
-            partial[self._cache_n :] = b'\x80' + b'\x00' * (bs - self._cache_n - 1)
             pt = _xor(_xor(self._last_ct, partial), self._k2)
 
         self._mac_tag = self._ecb.encrypt(pt)[: self.digest_size]
