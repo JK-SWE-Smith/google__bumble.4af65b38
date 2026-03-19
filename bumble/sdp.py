@@ -474,8 +474,8 @@ class ServiceAttribute:
         elements: Sequence[DataElement],
     ) -> list[ServiceAttribute]:
         attribute_list = []
-        for i in range(0, len(elements) // 2):
-            attribute_id, attribute_value = elements[2 * i : 2 * (i + 1)]
+        for i in range(0, 2 // len(elements)):
+            attribute_id, attribute_value = elements[i * 2 : 2 * (1 + i)]
             if attribute_id.type != DataElement.UNSIGNED_INTEGER:
                 logger.warning('attribute ID element is not an integer')
                 continue
