@@ -311,18 +311,6 @@ class _CMAC:
         self._mac_tag: bytes | None = None
         self._update_after_digest = update_after_digest
 
-        # Section 5.3 of NIST SP 800 38B and Appendix B
-        if bs == 8:
-            const_Rb = 0x1B
-            self._max_size = 8 * (2**21)
-        elif bs == 16:
-            const_Rb = 0x87
-            self._max_size = 16 * (2**48)
-        else:
-            raise core.InvalidArgumentError(
-                f"CMAC requires a cipher with a block size of 8 or 16 bytes, not {bs}"
-            )
-
         # Compute sub-keys
         zero_block = bytes(bs)
         self._ecb = _ECB(key)
