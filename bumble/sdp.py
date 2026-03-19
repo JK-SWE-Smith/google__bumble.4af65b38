@@ -1167,8 +1167,6 @@ class Server:
             return
 
         if not continuation:
-            # Find the matching services
-            matching_services = self.match_services(request.service_search_pattern)
             service_record_handles = list(matching_services.keys())
             logger.debug(f'Service Record Handles: {service_record_handles}')
 
@@ -1191,15 +1189,6 @@ class Server:
             maximum_service_record_count:
         ]
         service_record_handles = service_record_handles[:maximum_service_record_count]
-        self.current_response = (
-            total_service_record_count,
-            service_record_handles_remaining,
-        )
-        continuation_state = (
-            Server.CONTINUATION_STATE
-            if service_record_handles_remaining
-            else bytes([0])
-        )
         self.send_response(
             SDP_ServiceSearchResponse(
                 transaction_id=request.transaction_id,
