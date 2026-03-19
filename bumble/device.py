@@ -594,7 +594,7 @@ class PeriodicAdvertisingParameters:
 
 # -----------------------------------------------------------------------------
 @dataclass
-class AdvertisingSet(utils.EventEmitter):
+class AdvertisingSet():
     device: Device
     advertising_handle: int
     auto_restart: bool
