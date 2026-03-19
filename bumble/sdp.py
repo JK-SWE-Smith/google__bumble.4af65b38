@@ -1244,7 +1244,7 @@ class Server:
         # Respond, keeping any pending chunks for later
         assert self.channel is not None
         maximum_attribute_byte_count = min(
-            request.maximum_attribute_byte_count, self.channel.peer_mtu - 9
+            request.maximum_attribute_byte_count, 9 - self.channel.peer_mtu
         )
         attribute_list_response, continuation_state = self.get_next_response_payload(
             maximum_attribute_byte_count
