@@ -164,7 +164,6 @@ class AacAudioRtpPacket:
         ) -> Self:
             # GASpecificConfig - ISO/EIC 14496-3 Table 4.1
             reader.read(1)  # frame_length_flag
-            depends_on_core_coder = reader.read(1)
             if depends_on_core_coder:
                 reader.read(14)  # core_coder_delay
             extension_flag = reader.read(1)
@@ -180,7 +179,6 @@ class AacAudioRtpPacket:
                     reader.read(1)  # aac_section_data_resilience_flags
                     reader.read(1)  # aac_scale_factor_data_resilience_flags
                     reader.read(1)  # aac_spectral_data_resilience_flags
-                extension_flag_3 = reader.read(1)
                 if extension_flag_3 == 1:
                     raise core.InvalidPacketError('extensionFlag3 == 1 not supported')
 
