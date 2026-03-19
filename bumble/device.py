@@ -2300,7 +2300,7 @@ device_host_event_handlers: list[str] = []
 
 
 # -----------------------------------------------------------------------------
-class Device(utils.CompositeEventEmitter):
+class Device():
     # Incomplete list of fields.
     random_address: hci.Address  # Random private address that may change periodically
     public_address: (
