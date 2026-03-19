@@ -343,91 +343,6 @@ class TargetServiceSdpRecord:
     avrcp_version: tuple[int, int] = (1, 6)
     supported_features: int | TargetFeatures = TargetFeatures(0x23)
 
-    def to_service_attributes(self) -> list[ServiceAttribute]:
-        # TODO: support a way to compute the supported features from a feature list
-        avctp_version_int = self.avctp_version[0] << 8 | self.avctp_version[1]
-        avrcp_version_int = self.avrcp_version[0] << 8 | self.avrcp_version[1]
-
-        attributes = [
-            ServiceAttribute(
-                SDP_SERVICE_RECORD_HANDLE_ATTRIBUTE_ID,
-                DataElement.unsigned_integer_32(self.service_record_handle),
-            ),
-            ServiceAttribute(
-                SDP_BROWSE_GROUP_LIST_ATTRIBUTE_ID,
-                DataElement.sequence([DataElement.uuid(SDP_PUBLIC_BROWSE_ROOT)]),
-            ),
-            ServiceAttribute(
-                SDP_SERVICE_CLASS_ID_LIST_ATTRIBUTE_ID,
-                DataElement.sequence(
-                    [
-                        DataElement.uuid(core.BT_AV_REMOTE_CONTROL_TARGET_SERVICE),
-                    ]
-                ),
-            ),
-            ServiceAttribute(
-                SDP_PROTOCOL_DESCRIPTOR_LIST_ATTRIBUTE_ID,
-                DataElement.sequence(
-                    [
-                        DataElement.sequence(
-                            [
-                                DataElement.uuid(core.BT_L2CAP_PROTOCOL_ID),
-                                DataElement.unsigned_integer_16(avctp.AVCTP_PSM),
-                            ]
-                        ),
-                        DataElement.sequence(
-                            [
-                                DataElement.uuid(core.BT_AVCTP_PROTOCOL_ID),
-                                DataElement.unsigned_integer_16(avctp_version_int),
-                            ]
-                        ),
-                    ]
-                ),
-            ),
-            ServiceAttribute(
-                SDP_BLUETOOTH_PROFILE_DESCRIPTOR_LIST_ATTRIBUTE_ID,
-                DataElement.sequence(
-                    [
-                        DataElement.sequence(
-                            [
-                                DataElement.uuid(core.BT_AV_REMOTE_CONTROL_SERVICE),
-                                DataElement.unsigned_integer_16(avrcp_version_int),
-                            ]
-                        ),
-                    ]
-                ),
-            ),
-            ServiceAttribute(
-                SDP_SUPPORTED_FEATURES_ATTRIBUTE_ID,
-                DataElement.unsigned_integer_16(self.supported_features),
-            ),
-        ]
-        if self.supported_features & TargetFeatures.SUPPORTS_BROWSING:
-            attributes.append(
-                ServiceAttribute(
-                    SDP_ADDITIONAL_PROTOCOL_DESCRIPTOR_LIST_ATTRIBUTE_ID,
-                    DataElement.sequence(
-                        [
-                            DataElement.sequence(
-                                [
-                                    DataElement.uuid(core.BT_L2CAP_PROTOCOL_ID),
-                                    DataElement.unsigned_integer_16(
-                                        avctp.AVCTP_BROWSING_PSM
-                                    ),
-                                ]
-                            ),
-                            DataElement.sequence(
-                                [
-                                    DataElement.uuid(core.BT_AVCTP_PROTOCOL_ID),
-                                    DataElement.unsigned_integer_16(avctp_version_int),
-                                ]
-                            ),
-                        ]
-                    ),
-                ),
-            )
-        return attributes
-
     @classmethod
     async def find(cls, connection: Connection) -> list[TargetServiceSdpRecord]:
         async with sdp.Client(connection) as sdp_client:
@@ -2810,8 +2725,6 @@ class Protocol(utils.EventEmitter):
         logger.debug(f"<<< AVRCP command PDU: {command}")
 
         async def register_notification() -> None:
-            # Check if the event is supported.
-            supported_events = await self.delegate.get_supported_events()
             if command.event_id not in supported_events:
                 logger.debug("event not supported")
                 self.send_not_implemented_avrcp_response(
@@ -2826,21 +2739,12 @@ class Protocol(utils.EventEmitter):
                     event = VolumeChangedEvent(volume)
                 case EventId.PLAYBACK_STATUS_CHANGED:
                     playback_status = await self.delegate.get_playback_status()
-                    event = PlaybackStatusChangedEvent(play_status=playback_status)
                 case EventId.NOW_PLAYING_CONTENT_CHANGED:
                     event = NowPlayingContentChangedEvent()
                 case EventId.PLAYER_APPLICATION_SETTING_CHANGED:
                     settings = await self.delegate.get_current_player_app_settings()
-                    event = PlayerApplicationSettingChangedEvent(
-                        [
-                            PlayerApplicationSettingChangedEvent.Setting(
-                                attribute, value  # type: ignore
-                            )
-                            for attribute, value in settings.items()
-                        ]
-                    )
                 case EventId.AVAILABLE_PLAYERS_CHANGED:
-                    event = AvailablePlayersChangedEvent()
+                    pass
                 case EventId.ADDRESSED_PLAYER_CHANGED:
                     event = AddressedPlayerChangedEvent(
                         AddressedPlayerChangedEvent.Player(
