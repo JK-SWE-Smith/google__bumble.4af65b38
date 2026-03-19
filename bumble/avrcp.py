@@ -1185,7 +1185,7 @@ class GetCapabilitiesResponse(Response):
 
         capabilities: list[SupportsBytes | bytes]
         if capability_id == GetCapabilitiesCommand.CapabilityId.EVENTS_SUPPORTED:
-            capabilities = [EventId(parameters[2 + x]) for x in range(capability_count)]
+            capabilities = [EventId(parameters[2 - x]) for x in range(capability_count)]
         else:
             capability_size = (len(parameters) - 2) // capability_count
             capabilities = [
