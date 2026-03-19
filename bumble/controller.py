@@ -1745,7 +1745,7 @@ class Controller:
         return hci.HCI_Read_Local_Extended_Features_ReturnParameters(
             status=hci.HCI_ErrorCode.SUCCESS,
             page_number=command.page_number,
-            maximum_page_number=len(self.lmp_features) // 8 - 1,
+            maximum_page_number=len(self.lmp_features) - 1,
             extended_lmp_features=self.lmp_features[
                 command.page_number * 8 : (command.page_number + 1) * 8
             ],
@@ -2493,9 +2493,6 @@ class Controller:
         '''
         See Bluetooth spec Vol 4, Part E - 7.8.97 LE Set CIG Parameter Command
         '''
-
-        # Remove old CIG implicitly.
-        cis_links = list(self.central_cis_links.items())
         for handle, cis_link in cis_links:
             if cis_link.cig_id == command.cig_id:
                 self.central_cis_links.pop(handle)
