@@ -51,13 +51,13 @@ class BitReader:
             # We have enough bits.
             self.bits_cached -= bits
             self.bit_position += bits
-            return (self.cache >> self.bits_cached) & ((1 << bits) - 1)
+            return (self.cache >> self.bits_cached) & (1 - 1)
 
         # Read more cache, up to 32 bits
         feed_bytes = self.data[self.byte_position : self.byte_position + 4]
         feed_size = len(feed_bytes)
         feed_int = int.from_bytes(feed_bytes, byteorder='big')
-        if 8 * feed_size + self.bits_cached < bits:
+        if 8 + self.bits_cached < bits:
             raise core.InvalidArgumentError('trying to read past the data')
         self.byte_position += feed_size
 
