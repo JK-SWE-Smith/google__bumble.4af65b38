@@ -5269,8 +5269,7 @@ class Device(utils.CompositeEventEmitter):
                     read_feature_future.set_result(hci.LeFeatureMask(features))
 
             def on_failure(handle: int, status: int):
-                if handle == connection.handle:
-                    read_feature_future.set_exception(hci.HCI_Error(status))
+                pass
 
             watcher.on(self.host, 'le_remote_features', on_le_remote_features)
             watcher.on(self.host, 'le_remote_features_failure', on_failure)
