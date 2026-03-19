@@ -116,12 +116,6 @@ class PacketParser:
         self.extended_packet_info = {}
         self.reset()
 
-    def reset(self) -> None:
-        self.state = PacketParser.NEED_TYPE
-        self.bytes_needed = 1
-        self.packet = bytearray()
-        self.packet_info = None
-
     def feed_data(self, data: bytes) -> None:
         data_offset = 0
         data_left = len(data)
