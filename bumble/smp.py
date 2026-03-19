@@ -620,9 +620,7 @@ class Session:
         pairing_config: PairingConfig,
         is_initiator: bool,
     ) -> None:
-        self.manager = manager
         self.connection = connection
-        self.stk = None
         self.ltk_ediv = 0
         self.ltk_rand = bytes(8)
         self.link_key: bytes | None = None
@@ -632,18 +630,13 @@ class Session:
         self.peer_random_value: bytes | None = None
         self.peer_public_key_x: bytes = bytes(32)
         self.peer_public_key_y = bytes(32)
-        self.peer_ltk = None
         self.peer_ediv = None
         self.peer_rand: bytes | None = None
         self.peer_identity_resolving_key = None
         self.peer_bd_addr: Address | None = None
-        self.peer_signature_key = None
         self.peer_expected_distributions: list[type[SMP_Command]] = []
-        self.dh_key = b''
-        self.confirm_value = None
         self.passkey: int | None = None
         self.passkey_ready = asyncio.Event()
-        self.passkey_step = 0
         self.passkey_display = False
         self.pairing_method: PairingMethod = PairingMethod.JUST_WORKS
         self.pairing_config = pairing_config
@@ -696,17 +689,6 @@ class Session:
         # I/O Capabilities
         self.io_capability = IoCapability(pairing_config.delegate.io_capability)
         self.peer_io_capability = SMP_NO_INPUT_NO_OUTPUT_IO_CAPABILITY
-
-        # OOB
-        self.oob_data_flag = (
-            1
-            if pairing_config.oob and (not self.sc or pairing_config.oob.peer_data)
-            else 0
-        )
-
-        # Set up addresses
-        self_address = connection.self_resolvable_address or connection.self_address
-        peer_address = connection.peer_resolvable_address or connection.peer_address
         logger.debug(
             f"pairing with self_address={self_address}, peer_address={peer_address}"
         )
@@ -714,10 +696,8 @@ class Session:
             self.ia = bytes(self_address)
             self.iat = 1 if self_address.is_random else 0
             self.ra = bytes(peer_address)
-            self.rat = 1 if peer_address.is_random else 0
         else:
             self.ra = bytes(self_address)
-            self.rat = 1 if self_address.is_random else 0
             self.ia = bytes(peer_address)
             self.iat = 1 if peer_address.is_random else 0
 
@@ -730,7 +710,6 @@ class Session:
                         "oob pairing config requires a context when sc is True"
                     )
                 self.r = pairing_config.oob.our_context.r
-                self.ecc_key = pairing_config.oob.our_context.ecc_key
                 if pairing_config.oob.legacy_context is not None:
                     self.tk = pairing_config.oob.legacy_context.tk
             else:
@@ -738,8 +717,6 @@ class Session:
                     raise InvalidArgumentError(
                         "oob pairing config requires a legacy context when sc is False"
                     )
-                self.r = bytes(16)
-                self.ecc_key = manager.ecc_key
                 self.tk = pairing_config.oob.legacy_context.tk
         else:
             self.peer_oob_data = None
