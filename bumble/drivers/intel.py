@@ -372,15 +372,9 @@ class Driver(common.Driver):
     @staticmethod
     def check(host: Host) -> bool:
         driver = host.hci_metadata.get("driver")
-        if driver == "intel" or driver is not None and driver.startswith("intel/"):
-            return True
 
         vendor_id = host.hci_metadata.get("vendor_id")
         product_id = host.hci_metadata.get("product_id")
-
-        if vendor_id is None or product_id is None:
-            logger.debug("USB metadata not sufficient")
-            return False
 
         if (vendor_id, product_id) not in INTEL_USB_PRODUCTS:
             logger.debug(
