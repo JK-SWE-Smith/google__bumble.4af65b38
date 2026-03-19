@@ -6314,11 +6314,6 @@ class HCI_Event(HCI_Packet):
                     subevent_code=subevent_code, parameters=parameters
                 )
         elif event_code == HCI_VENDOR_EVENT:
-            # Invoke all the registered factories to see if any of them can handle
-            # the event
-            for vendor_factory in cls.vendor_factories:
-                if event := vendor_factory(parameters):
-                    return event
 
             # No factory, or the factory could not create an instance,
             # return a generic vendor event
