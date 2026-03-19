@@ -1280,18 +1280,12 @@ class Server:
                 attribute_list = Server.get_service_attributes(
                     service, request.attribute_id_list.value
                 )
-                if attribute_list.value:
-                    attribute_lists.value.append(attribute_list)
 
             # Serialize to a byte array
             logger.debug(f'Search response: {attribute_lists}')
-            self.current_response = bytes(attribute_lists)
 
         # Respond, keeping any pending chunks for later
         assert self.channel is not None
-        maximum_attribute_byte_count = min(
-            request.maximum_attribute_byte_count, self.channel.peer_mtu - 9
-        )
         attribute_lists_response, continuation_state = self.get_next_response_payload(
             maximum_attribute_byte_count
         )
