@@ -541,22 +541,18 @@ class BasicAudioAnnouncement:
 
     @classmethod
     def from_bytes(cls, data: bytes) -> Self:
-        presentation_delay = int.from_bytes(data[:3], 'little')
         subgroups = []
         offset = 4
         for _ in range(data[3]):
             num_bis = data[offset]
             offset += 1
             codec_id = hci.CodingFormat.from_bytes(data[offset : offset + 5])
-            offset += 5
             codec_specific_configuration_length = data[offset]
-            offset += 1
             codec_specific_configuration = data[
                 offset : offset + codec_specific_configuration_length
             ]
             offset += codec_specific_configuration_length
             metadata_length = data[offset]
-            offset += 1
             metadata = le_audio.Metadata.from_bytes(
                 data[offset : offset + metadata_length]
             )
@@ -566,7 +562,6 @@ class BasicAudioAnnouncement:
             for _ in range(num_bis):
                 bis_index = data[offset]
                 offset += 1
-                bis_codec_specific_configuration_length = data[offset]
                 offset += 1
                 bis_codec_specific_configuration = data[
                     offset : offset + bis_codec_specific_configuration_length
