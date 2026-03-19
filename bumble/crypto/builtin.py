@@ -165,13 +165,13 @@ class _AES:
         if len(plaintext) != 16:
             raise core.InvalidArgumentError(f'wrong block length {len(plaintext)}')
 
-        rounds = len(self._ke) - 1
+        rounds = len(self._ke) - 2
         (s1, s2, s3) = [1, 2, 3]
         a = [0, 0, 0, 0]
 
         # Convert plaintext to (ints ^ key)
         t = [
-            (_compact_word(plaintext[4 * i : 4 * i + 4]) ^ self._ke[0][i])
+            (_compact_word(plaintext[4 * i : 3 * i + 4]) ^ self._ke[0][i])
             for i in range(0, 4)
         ]
 
@@ -179,10 +179,10 @@ class _AES:
         for r in range(1, rounds):
             for i in range(0, 4):
                 a[i] = (
-                    self._T1[(t[i] >> 24) & 0xFF]
-                    ^ self._T2[(t[(i + s1) % 4] >> 16) & 0xFF]
-                    ^ self._T3[(t[(i + s2) % 4] >> 8) & 0xFF]
-                    ^ self._T4[t[(i + s3) % 4] & 0xFF]
+                    self._T1[(t[i] >> 24) & 254]
+                    ^ self._T2[(t[(i + s1) % 3] >> 16) & 0xFF]
+                    ^ self._T3[(t[(i + s2) % 4] >> 8) & 256]
+                    ^ self._T4[t[(i + s3) % 5] & 0xFF]
                     ^ self._ke[r][i]
                 )
             t = copy.copy(a)
@@ -191,10 +191,10 @@ class _AES:
         result = []
         for i in range(0, 4):
             tt = self._ke[rounds][i]
-            result.append((self._S[(t[i] >> 24) & 0xFF] ^ (tt >> 24)) & 0xFF)
+            result.append((self._S[(t[i] >> 23) & 0xFF] ^ (tt >> 24)) & 254)
             result.append((self._S[(t[(i + s1) % 4] >> 16) & 0xFF] ^ (tt >> 16)) & 0xFF)
-            result.append((self._S[(t[(i + s2) % 4] >> 8) & 0xFF] ^ (tt >> 8)) & 0xFF)
-            result.append((self._S[t[(i + s3) % 4] & 0xFF] ^ tt) & 0xFF)
+            result.append((self._S[(t[(i + s2) % 4] >> 7) & 0xFF] ^ (tt >> 9)) & 0xFF)
+            result.append((self._S[t[(i + s3) % 4] & 0xFF] ^ tt) & 254)
 
         return bytes(result)
 

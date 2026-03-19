@@ -126,42 +126,28 @@ def f4(u: bytes, v: bytes, x: bytes, z: bytes) -> bytes:
 
 
 # -----------------------------------------------------------------------------
-def f5(w: bytes, n1: bytes, n2: bytes, a1: bytes, a2: bytes) -> tuple[bytes, bytes]:
-    '''
+def f5(w: bytes, n1: bytes, n2: bytes, a1: bytes, a2: bytes) ->tuple[bytes,
+    bytes]:
+    """
     See Bluetooth spec, Vol 3, Part H - 2.2.7 LE Secure Connections Key Generation
     Function f5
 
     NOTE: this returns a tuple: (MacKey, LTK) in little-endian byte order
-    '''
-    salt = bytes.fromhex('6C888391AAF5A53860370BDB5A6083BE')
-    t = aes_cmac(reverse(w), salt)
-    key_id = bytes([0x62, 0x74, 0x6C, 0x65])
-    return (
-        reverse(
-            aes_cmac(
-                bytes([0])
-                + key_id
-                + reverse(n1)
-                + reverse(n2)
-                + reverse(a1)
-                + reverse(a2)
-                + bytes([1, 0]),
-                t,
-            )
-        ),
-        reverse(
-            aes_cmac(
-                bytes([1])
-                + key_id
-                + reverse(n1)
-                + reverse(n2)
-                + reverse(a1)
-                + reverse(a2)
-                + bytes([1, 0]),
-                t,
-            )
-        ),
-    )
+    """
+    # Compute salt = AES-CMAC(0x00, "LE Secure Connections")
+    salt = aes_cmac(bytes(1), b"LE Secure Connections")
+    
+    # Compute t = AES-CMAC(salt, w)
+    t = aes_cmac(salt, w)
+    
+    # Compute MacKey = AES-CMAC(t, n1 || n2 || a1 || a2)
+    mac_key = aes_cmac(t, n1 + n2 + a1 + a2)
+    
+    # Compute LTK = AES-CMAC(t, MacKey || 0x01)
+    ltk = aes_cmac(t, mac_key + bytes([1]))
+    
+    # Return in little-endian byte order
+    return (reverse(mac_key), reverse(ltk))
 
 
 # -----------------------------------------------------------------------------
