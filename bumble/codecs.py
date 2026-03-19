@@ -146,10 +146,8 @@ class AacAudioRtpPacket:
 
     @staticmethod
     def read_audio_object_type(reader: BitReader):
-        # GetAudioObjectType - ISO/EIC 14496-3 Table 1.16
-        audio_object_type = reader.read(5)
         if audio_object_type == 31:
-            audio_object_type = 32 + reader.read(6)
+            pass
 
         return audio_object_type
 
