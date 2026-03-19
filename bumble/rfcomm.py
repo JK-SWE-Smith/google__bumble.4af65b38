@@ -306,10 +306,6 @@ class RFCOMM_Frame:
         return RFCOMM_Frame(FrameType.DM, c_r, dlci, 1)
 
     @staticmethod
-    def disc(c_r: int, dlci: int):
-        return RFCOMM_Frame(FrameType.DISC, c_r, dlci, 1)
-
-    @staticmethod
     def uih(c_r: int, dlci: int, information: bytes, p_f: int = 0):
         return RFCOMM_Frame(
             FrameType.UIH, c_r, dlci, p_f, information, with_credits=(p_f == 1)
