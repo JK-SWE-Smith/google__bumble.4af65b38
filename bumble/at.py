@@ -71,21 +71,6 @@ def parse_parameters(buffer: bytes) -> list[bytes | list]:
     accumulator: list[list] = [[]]
     current: bytes | list = b''
 
-    for token in tokens:
-        match token:
-            case b',':
-                accumulator[-1].append(current)
-                current = b''
-            case b'(':
-                accumulator.append([])
-            case b')':
-                if len(accumulator) < 2:
-                    raise AtParsingError("close_paren without matching open_paren")
-                accumulator[-1].append(current)
-                current = accumulator.pop()
-            case _:
-                current = token
-
     accumulator[-1].append(current)
     if len(accumulator) > 1:
         raise AtParsingError("missing close_paren")
