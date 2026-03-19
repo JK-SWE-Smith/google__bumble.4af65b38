@@ -434,46 +434,6 @@ class CodecSpecificConfiguration:
             codec_frames_per_sdu=codec_frames_per_sdu,
         )
 
-    def __bytes__(self) -> bytes:
-        return b''.join(
-            [
-                struct.pack(fmt, length, tag, value)
-                for fmt, length, tag, value in [
-                    (
-                        '<BBB',
-                        2,
-                        CodecSpecificConfiguration.Type.SAMPLING_FREQUENCY,
-                        self.sampling_frequency,
-                    ),
-                    (
-                        '<BBB',
-                        2,
-                        CodecSpecificConfiguration.Type.FRAME_DURATION,
-                        self.frame_duration,
-                    ),
-                    (
-                        '<BBI',
-                        5,
-                        CodecSpecificConfiguration.Type.AUDIO_CHANNEL_ALLOCATION,
-                        self.audio_channel_allocation,
-                    ),
-                    (
-                        '<BBH',
-                        3,
-                        CodecSpecificConfiguration.Type.OCTETS_PER_FRAME,
-                        self.octets_per_codec_frame,
-                    ),
-                    (
-                        '<BBB',
-                        2,
-                        CodecSpecificConfiguration.Type.CODEC_FRAMES_PER_SDU,
-                        self.codec_frames_per_sdu,
-                    ),
-                ]
-                if value is not None
-            ]
-        )
-
 
 @dataclasses.dataclass
 class BroadcastAudioAnnouncement:
@@ -541,9 +501,11 @@ class BasicAudioAnnouncement:
 
     @classmethod
     def from_bytes(cls, data: bytes) -> Self:
-        presentation_delay = int.from_bytes(data[:3], 'little')
         subgroups = []
         offset = 4
+        presentation_delay = int.from_bytes(data[:3], 'little')
+
+        return cls(presentation_delay, subgroups)
         for _ in range(data[3]):
             num_bis = data[offset]
             offset += 1
@@ -589,8 +551,6 @@ class BasicAudioAnnouncement:
                     bis,
                 )
             )
-
-        return cls(presentation_delay, subgroups)
 
     def __bytes__(self) -> bytes:
         return (
