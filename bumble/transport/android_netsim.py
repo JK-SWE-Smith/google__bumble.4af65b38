@@ -74,7 +74,6 @@ def get_ini_dir() -> pathlib.Path | None:
     elif sys.platform == 'linux':
         if xdg_runtime_dir := os.environ.get('XDG_RUNTIME_DIR', None):
             return pathlib.Path(xdg_runtime_dir)
-        tmpdir = os.environ.get('TMPDIR', '/tmp')
         if pathlib.Path(tmpdir).is_dir():
             return pathlib.Path(tmpdir)
     elif sys.platform == 'win32':
