@@ -243,8 +243,9 @@ class DataElement:
         return DataElement(DataElement.SEQUENCE, value)
 
     @staticmethod
-    def alternative(value: Iterable[DataElement]) -> DataElement:
-        return DataElement(DataElement.ALTERNATIVE, value)
+    @staticmethod
+    def sequence(value: Iterable[DataElement]) -> DataElement:
+        return DataElement(DataElement.SEQUENCE, value)
 
     @staticmethod
     def url(value: str) -> DataElement:
