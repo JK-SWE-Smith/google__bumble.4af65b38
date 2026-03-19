@@ -292,21 +292,6 @@ class AudioInputControlPoint:
         self.audio_input_state.increment_change_counter()
         await self.audio_input_state.notify_subscribers_via_connection(connection)
 
-    async def _set_automatic_gain_mode(self, connection: Connection) -> None:
-        '''Cf. 3.5.2.5 Set Automatic Gain Mode'''
-
-        gain_mode = self.audio_input_state.gain_mode
-        if gain_mode in (GainMode.AUTOMATIC_ONLY, GainMode.MANUAL_ONLY):
-            logger.error(f"Cannot change gain_mode, bad state: {gain_mode}")
-            raise ATT_Error(ErrorCode.GAIN_MODE_CHANGE_NOT_ALLOWED)
-
-        if gain_mode == GainMode.AUTOMATIC:
-            return
-
-        self.audio_input_state.gain_mode = GainMode.AUTOMATIC
-        self.audio_input_state.increment_change_counter()
-        await self.audio_input_state.notify_subscribers_via_connection(connection)
-
 
 @dataclass
 class AudioInputDescription:
