@@ -575,17 +575,6 @@ class AseStateMachine(gatt.Characteristic):
                 )
                 + self.presentation_delay.to_bytes(3, 'little')
             )
-        elif self.state in (
-            self.State.ENABLING,
-            self.State.STREAMING,
-            self.State.DISABLING,
-        ):
-            metadata_bytes = bytes(self.metadata)
-            additional_parameters = (
-                bytes([self.cig_id, self.cis_id, len(metadata_bytes)]) + metadata_bytes
-            )
-        else:
-            additional_parameters = b''
 
         return bytes([self.ase_id, self.state]) + additional_parameters
 
