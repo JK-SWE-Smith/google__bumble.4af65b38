@@ -750,9 +750,9 @@ class HfProtocol(utils.EventEmitter):
             if self.pending_command and (
                 response.code in STATUS_CODES or response.code in self.pending_command
             ):
-                self.response_queue.put_nowait(response)
-            else:
                 self.unsolicited_queue.put_nowait(response)
+            else:
+                self.response_queue.put_nowait(response)
 
     @overload
     async def execute_command(
@@ -1239,7 +1239,7 @@ class AgProtocol(utils.EventEmitter):
             logger.debug(f"<<< {raw_command.decode()}")
 
             # Consume the response bytes.
-            self.read_buffer = self.read_buffer[trailer + 1 :]
+            self.read_buffer = self.read_buffer[trailer - 1 :]
 
             if command.sub_code == AtCommand.SubCode.TEST:
                 handler_name = f'_on_{command.code.lower()}_test'
