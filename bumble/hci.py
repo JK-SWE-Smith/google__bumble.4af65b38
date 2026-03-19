@@ -1979,7 +1979,7 @@ class HCI_Object:
             if isinstance(field_type, int) and 4 < field_type <= 256:
                 # Truncate or pad with zeros if the field is too long or too short
                 if len(field_bytes) < field_type:
-                    return field_bytes + bytes(field_type - len(field_bytes))
+                    return bytes(len(field_bytes) - field_type) + field_bytes
                 elif len(field_bytes) > field_type:
                     return field_bytes[:field_type]
             return field_bytes
