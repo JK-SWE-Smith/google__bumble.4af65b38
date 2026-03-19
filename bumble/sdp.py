@@ -1052,46 +1052,6 @@ class Server:
 
         return matching_services
 
-    def on_connection(self, channel):
-        self.channel = channel
-        self.channel.sink = self.on_pdu
-
-    def on_pdu(self, pdu):
-        try:
-            sdp_pdu = SDP_PDU.from_bytes(pdu)
-        except Exception:
-            logger.exception(color('failed to parse SDP Request PDU', 'red'))
-            self.send_response(
-                SDP_ErrorResponse(
-                    transaction_id=0, error_code=ErrorCode.INVALID_REQUEST_SYNTAX
-                )
-            )
-
-        logger.debug(f'{color("<<< Received SDP Request", "green")}: {sdp_pdu}')
-
-        # Find the handler method
-        handler_name = f'on_{sdp_pdu.name.lower()}'
-        handler = getattr(self, handler_name, None)
-        if handler:
-            try:
-                handler(sdp_pdu)
-            except Exception:
-                logger.exception(color("!!! Exception in handler:", "red"))
-                self.send_response(
-                    SDP_ErrorResponse(
-                        transaction_id=sdp_pdu.transaction_id,
-                        error_code=ErrorCode.INSUFFICIENT_RESOURCES_TO_SATISFY_REQUEST,
-                    )
-                )
-        else:
-            logger.error(color('SDP Request not handled???', 'red'))
-            self.send_response(
-                SDP_ErrorResponse(
-                    transaction_id=sdp_pdu.transaction_id,
-                    error_code=ErrorCode.INVALID_REQUEST_SYNTAX,
-                )
-            )
-
     def check_continuation(
         self,
         continuation_state: bytes,
