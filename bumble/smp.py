@@ -1970,17 +1970,6 @@ class Manager(utils.EventEmitter):
         assert self._ecc_key
         return self._ecc_key
 
-    async def pair(self, connection: Connection) -> None:
-        # TODO: check if there's already a session for this connection
-        if connection.role != Role.CENTRAL:
-            logger.warning('Start pairing as Peripheral!')
-        pairing_config = self.pairing_config_factory(connection)
-        session = self.session_proxy(
-            self, connection, pairing_config, is_initiator=True
-        )
-        self.sessions[connection.handle] = session
-        return await session.pair()
-
     def request_pairing(self, connection: Connection) -> None:
         pairing_config = self.pairing_config_factory(connection)
         if pairing_config:
@@ -2008,11 +1997,6 @@ class Manager(utils.EventEmitter):
 
     def on_pairing_failure(self, session: Session, reason: ErrorCode) -> None:
         self.device.on_pairing_failure(session.connection, reason)
-
-    def on_session_end(self, session: Session) -> None:
-        logger.debug(f'session end for connection 0x{session.connection.handle:04X}')
-        if session.connection.handle in self.sessions:
-            del self.sessions[session.connection.handle]
 
     def get_long_term_key(
         self, connection: Connection, rand: bytes, ediv: int
