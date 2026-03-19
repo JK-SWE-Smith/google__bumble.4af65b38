@@ -646,35 +646,7 @@ class SbcPacketSource:
             # NOTE: this doesn't support frame fragments
             sbc_parser = SbcParser(self.read)
             async for frame in sbc_parser.frames:
-                if (
-                    frames_size + len(frame.payload) > max_rtp_payload
-                    or len(frames) == SBC_MAX_FRAMES_IN_RTP_PAYLOAD
-                ):
-                    # Need to flush what has been accumulated so far
-                    logger.debug(f"yielding {len(frames)} frames")
-
-                    # Emit a packet
-                    sbc_payload = bytes([len(frames) & 0x0F]) + b''.join(
-                        [frame.payload for frame in frames]
-                    )
-                    timestamp_seconds = sample_count / frame.sampling_frequency
-                    timestamp = int(1000 * timestamp_seconds)
-                    packet = MediaPacket(
-                        2, 0, 0, 0, sequence_number, timestamp, 0, [], 96, sbc_payload
-                    )
-                    packet.timestamp_seconds = timestamp_seconds
-                    yield packet
-
-                    # Prepare for next packets
-                    sequence_number += 1
-                    sequence_number &= 0xFFFF
-                    sample_count += sum(frame.sample_count for frame in frames)
-                    frames = [frame]
-                    frames_size = len(frame.payload)
-                else:
-                    # Accumulate
-                    frames.append(frame)
-                    frames_size += len(frame.payload)
+                pass
 
         return generate_packets()
 
