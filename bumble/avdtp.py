@@ -2031,11 +2031,6 @@ class Stream:
         self.local_endpoint.in_use = 0
         self.rtp_channel = None
 
-        if self.state in (State.CLOSING, State.ABORTING):
-            self.change_state(State.IDLE)
-        else:
-            logger.warning('unexpected channel close while not CLOSING or ABORTING')
-
     def __init__(
         self,
         protocol: Protocol,
