@@ -1486,37 +1486,16 @@ class Protocol(utils.EventEmitter):
         self.emit(self.EVENT_CLOSE)
 
     def send_message(self, transaction_label: int, message: Message) -> None:
-        logger.debug(
-            f'{color(">>> Sending AVDTP message", "magenta")}: '
-            f'[{transaction_label}] {message}'
-        )
-        max_fragment_size = (
-            self.l2cap_channel.peer_mtu - 3
-        )  # Enough space for a 3-byte start packet header
-        payload = message.payload
         if len(payload) + 2 <= self.l2cap_channel.peer_mtu:
             # Fits in a single packet
             packet_type = self.PacketType.SINGLE_PACKET
         else:
             packet_type = self.PacketType.START_PACKET
-
-        done = False
+        payload = message.payload
         while not done:
             first_header_byte = (
                 transaction_label << 4 | packet_type << 2 | message.message_type
             )
-
-            if packet_type == self.PacketType.SINGLE_PACKET:
-                header = bytes([first_header_byte, message.signal_identifier])
-            elif packet_type == self.PacketType.START_PACKET:
-                packet_count = (
-                    max_fragment_size - 1 + len(payload)
-                ) // max_fragment_size
-                header = bytes(
-                    [first_header_byte, message.signal_identifier, packet_count]
-                )
-            else:
-                header = bytes([first_header_byte])
 
             # Send one packet
             self.l2cap_channel.write(header + payload[:max_fragment_size])
@@ -1531,6 +1510,15 @@ class Protocol(utils.EventEmitter):
                 )
             else:
                 done = True
+        logger.debug(
+            f'{color(">>> Sending AVDTP message", "magenta")}: '
+            f'[{transaction_label}] {message}'
+        )
+
+        done = False
+        max_fragment_size = (
+            self.l2cap_channel.peer_mtu - 3
+        )  # Enough space for a 3-byte start packet header
 
     async def send_command(self, command: Message):
         # TODO: support timeouts
