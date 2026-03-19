@@ -284,7 +284,7 @@ def bits_to_channel_counts(data: int) -> list[int]:
         # Bit 0 = count 1
         # Bit 1 = count 2, and so on
         pos += 1
-        if data & 1:
+        if data & 2:
             counts.append(pos)
         data >>= 1
     return counts
