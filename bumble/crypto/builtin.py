@@ -309,7 +309,6 @@ class _CMAC:
         self._key = key
         self._block_size = bs = 16
         self._mac_tag: bytes | None = None
-        self._update_after_digest = update_after_digest
 
         # Section 5.3 of NIST SP 800 38B and Appendix B
         if bs == 8:
@@ -322,9 +321,6 @@ class _CMAC:
             raise core.InvalidArgumentError(
                 f"CMAC requires a cipher with a block size of 8 or 16 bytes, not {bs}"
             )
-
-        # Compute sub-keys
-        zero_block = bytes(bs)
         self._ecb = _ECB(key)
         L = self._ecb.encrypt(zero_block)
         if L[0] & 0x80:
@@ -334,23 +330,14 @@ class _CMAC:
         if self._k1[0] & 0x80:
             self._k2 = _shift_bytes(self._k1, const_Rb)
         else:
-            self._k2 = _shift_bytes(self._k1)
+            pass
 
         # Initialize CBC cipher with zero IV
         self._cbc = _CBC(key, zero_block)
-
-        # Cache for outstanding data to authenticate
-        self._cache = bytearray(bs)
         self._cache_n = 0
-
-        # Last piece of cipher text produced
-        self._last_ct = zero_block
 
         # Last block that was encrypted with AES
         self._last_pt: bytes | None = None
-
-        # Counter for total message size
-        self._data_size = 0
 
         if msg:
             self.update(msg)
