@@ -97,32 +97,6 @@ class GenericAttributeProfileService(gatt.TemplateService):
             primary=True,
         )
 
-    @classmethod
-    def get_attribute_data(cls, attribute: att.Attribute) -> bytes:
-        if attribute.type in (
-            gatt.GATT_PRIMARY_SERVICE_ATTRIBUTE_TYPE,
-            gatt.GATT_SECONDARY_SERVICE_ATTRIBUTE_TYPE,
-            gatt.GATT_INCLUDE_ATTRIBUTE_TYPE,
-            gatt.GATT_CHARACTERISTIC_ATTRIBUTE_TYPE,
-            gatt.GATT_CHARACTERISTIC_EXTENDED_PROPERTIES_DESCRIPTOR,
-        ):
-            assert isinstance(attribute.value, bytes)
-            return (
-                struct.pack("<H", attribute.handle)
-                + attribute.type.to_bytes()
-                + attribute.value
-            )
-        elif attribute.type in (
-            gatt.GATT_CHARACTERISTIC_USER_DESCRIPTION_DESCRIPTOR,
-            gatt.GATT_CLIENT_CHARACTERISTIC_CONFIGURATION_DESCRIPTOR,
-            gatt.GATT_SERVER_CHARACTERISTIC_CONFIGURATION_DESCRIPTOR,
-            gatt.GATT_CHARACTERISTIC_PRESENTATION_FORMAT_DESCRIPTOR,
-            gatt.GATT_CHARACTERISTIC_AGGREGATE_FORMAT_DESCRIPTOR,
-        ):
-            return struct.pack("<H", attribute.handle) + attribute.type.to_bytes()
-
-        return b''
-
     def get_database_hash(self, connection: device.Connection) -> bytes:
         m = b''.join(
             [
