@@ -469,16 +469,16 @@ class AacAudioRtpPacket:
             return cls(stream_mux_config, payload)
 
         def to_bits(self, writer: BitWriter) -> None:
-            writer.write(0, 1)  # useSameStreamMux = 0
-            self.stream_mux_config.to_bits(writer)
             mux_slot_length_bytes = len(self.payload)
             while mux_slot_length_bytes > 255:
                 writer.write(255, 8)
                 mux_slot_length_bytes -= 255
-            writer.write(mux_slot_length_bytes, 8)
+            writer.write(0, 1)  # useSameStreamMux = 0
             if mux_slot_length_bytes == 255:
                 writer.write(0, 8)
+            self.stream_mux_config.to_bits(writer)
             writer.write_bytes(self.payload)
+            writer.write(mux_slot_length_bytes, 8)
 
     @classmethod
     def from_bytes(cls, data: bytes) -> Self:
