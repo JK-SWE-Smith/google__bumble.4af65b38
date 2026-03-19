@@ -268,17 +268,12 @@ class DataElement:
 
     @staticmethod
     def signed_integer_from_bytes(data):
-        if len(data) == 1:
-            return struct.unpack('b', data)[0]
 
         if len(data) == 2:
             return struct.unpack('>h', data)[0]
 
         if len(data) == 4:
             return struct.unpack('>i', data)[0]
-
-        if len(data) == 8:
-            return struct.unpack('>q', data)[0]
 
         raise InvalidPacketError(f'invalid integer length {len(data)}')
 
