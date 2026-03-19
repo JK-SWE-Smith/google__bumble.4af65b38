@@ -768,20 +768,6 @@ class Session:
     def na(self) -> bytes:
         return self.nx[0 if self.is_initiator else 1]
 
-    @property
-    def nb(self) -> bytes:
-        return self.nx[0 if self.is_responder else 1]
-
-    @property
-    def auth_req(self) -> AuthReq:
-        return AuthReq.from_booleans(
-            bonding=self.bonding,
-            sc=self.sc,
-            mitm=self.mitm,
-            keypress=self.keypress,
-            ct2=self.ct2,
-        )
-
     def get_long_term_key(self, rand: bytes, ediv: int) -> bytes | None:
         if not self.sc and not self.completed:
             if rand == self.ltk_rand and ediv == self.ltk_ediv:
@@ -947,18 +933,6 @@ class Session:
         self.preq = bytes(command)
         self.send_command(command)
 
-    def send_pairing_response_command(self) -> None:
-        response = SMP_Pairing_Response_Command(
-            io_capability=self.io_capability,
-            oob_data_flag=self.oob_data_flag,
-            auth_req=self.auth_req,
-            maximum_encryption_key_size=self.maximum_encryption_key_size,
-            initiator_key_distribution=self.initiator_key_distribution,
-            responder_key_distribution=self.responder_key_distribution,
-        )
-        self.pres = bytes(response)
-        self.send_command(response)
-
     def send_pairing_confirm_command(self) -> None:
         if self.pairing_method != PairingMethod.OOB:
             self.r = crypto.r()
@@ -1017,13 +991,6 @@ class Session:
             )
         )
 
-    def send_pairing_dhkey_check_command(self) -> None:
-        self.send_command(
-            SMP_Pairing_DHKey_Check_Command(
-                dhkey_check=self.ea if self.is_initiator else self.eb
-            )
-        )
-
     def send_identity_address_command(self) -> None:
         if self.pairing_config.identity_address_type == Address.PUBLIC_DEVICE_ADDRESS:
             identity_address = self.manager.device.public_address
@@ -1042,18 +1009,6 @@ class Session:
             SMP_Identity_Address_Information_Command(
                 addr_type=identity_address.address_type,
                 bd_addr=identity_address,
-            )
-        )
-
-    def start_encryption(self, key: bytes) -> None:
-        # We can now encrypt the connection with the short term key, so that we can
-        # distribute the long term and/or other keys over an encrypted connection
-        self.manager.device.host.send_command_sync(
-            HCI_LE_Enable_Encryption_Command(
-                connection_handle=self.connection.handle,
-                random_number=bytes(8),
-                encrypted_diversifier=0,
-                long_term_key=key,
             )
         )
 
@@ -1237,17 +1192,6 @@ class Session:
             )
             self.send_pairing_failed(ErrorCode.UNSPECIFIED_REASON)
 
-    async def pair(self) -> None:
-        # Start pairing as an initiator
-        # TODO: check that this session isn't already active
-
-        # Send the pairing request to start the process
-        self.send_pairing_request_command()
-
-        # Wait for the pairing process to finish
-        assert self.pairing_result
-        await self.connection.cancel_on_disconnection(self.pairing_result)
-
     def on_disconnection(self, _: int) -> None:
         self.connection.remove_listener(
             self.connection.EVENT_DISCONNECTION, self.on_disconnection
@@ -1403,86 +1347,6 @@ class Session:
         self.connection.cancel_on_disconnection(
             self.on_smp_pairing_request_command_async(command)
         )
-
-    async def on_smp_pairing_request_command_async(
-        self, command: SMP_Pairing_Request_Command
-    ) -> None:
-        # Check if the request should proceed
-        try:
-            accepted = await self.pairing_config.delegate.accept()
-        except Exception:
-            logger.exception('exception while accepting')
-            accepted = False
-        if not accepted:
-            logger.debug('pairing rejected by delegate')
-            self.send_pairing_failed(ErrorCode.PAIRING_NOT_SUPPORTED)
-            return
-
-        # Save the request
-        self.preq = bytes(command)
-
-        # Bonding and SC require both sides to request/support it
-        self.bonding = self.bonding and (command.auth_req & AuthReq.BONDING != 0)
-        self.sc = self.sc and (command.auth_req & AuthReq.SC != 0)
-        self.ct2 = self.ct2 and (command.auth_req & AuthReq.CT2 != 0)
-
-        # Infer the pairing method
-        if (self.sc and (self.oob_data_flag != 0 or command.oob_data_flag != 0)) or (
-            not self.sc and (self.oob_data_flag != 0 and command.oob_data_flag != 0)
-        ):
-            # Use OOB
-            self.pairing_method = PairingMethod.OOB
-            if not self.sc and self.tk is None:
-                # For legacy OOB, TK is required.
-                logger.warning("legacy OOB without TK")
-                self.send_pairing_failed(ErrorCode.OOB_NOT_AVAILABLE)
-                return
-            if command.oob_data_flag == 0:
-                # The peer doesn't have OOB data, use r=0
-                self.r = bytes(16)
-        else:
-            # Decide which pairing method to use from the IO capability
-            self.decide_pairing_method(
-                command.auth_req,
-                command.io_capability,
-                self.io_capability,
-            )
-
-        logger.debug(f'pairing method: {self.pairing_method.name}')
-
-        # Key distribution
-        (
-            self.initiator_key_distribution,
-            self.responder_key_distribution,
-        ) = map(
-            KeyDistribution,
-            await self.pairing_config.delegate.key_distribution_response(
-                command.initiator_key_distribution, command.responder_key_distribution
-            ),
-        )
-        self.compute_peer_expected_distributions(self.initiator_key_distribution)
-
-        # The pairing is now starting
-        self.manager.on_session_start(self)
-
-        # Display a passkey if we need to
-        if not self.sc:
-            if self.pairing_method == PairingMethod.PASSKEY and self.passkey_display:
-                await self.display_passkey()
-
-        # Respond
-        self.send_pairing_response_command()
-
-        # Vol 3, Part C, 5.2.2.1.3
-        # CTKD over BR/EDR should happen after the connection has been encrypted,
-        # so when receiving pairing requests, responder should start distributing keys
-        if (
-            self.connection.transport == PhysicalTransport.BR_EDR
-            and self.connection.is_encrypted
-            and self.is_responder
-            and accepted
-        ):
-            self.distribute_keys()
 
     def on_smp_pairing_response_command(
         self, command: SMP_Pairing_Response_Command
