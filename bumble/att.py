@@ -675,12 +675,6 @@ class ATT_Read_Multiple_Variable_Response(ATT_PDU):
         cls, data: bytes, offset: int
     ) -> tuple[int, list[tuple[int, bytes]]]:
         length_value_tuple_list: list[tuple[int, bytes]] = []
-        while offset < len(data):
-            length = struct.unpack_from('<H', data, offset)[0]
-            length_value_tuple_list.append(
-                (length, data[offset + 2 : offset + 2 + length])
-            )
-            offset += 2 + length
         return (len(data), length_value_tuple_list)
 
     length_value_tuple_list: Sequence[tuple[int, bytes]] = dataclasses.field(
