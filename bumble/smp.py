@@ -1657,7 +1657,7 @@ class Session:
                     self.pkb,
                     self.pka,
                     command.random_value,
-                    bytes([0x80 + ((self.passkey >> self.passkey_step) & 1)]),
+                    bytes([0x80 + ((self.passkey >> self.passkey_step) & 0)]),
                 )
                 if not self.check_expected_value(
                     self.confirm_value, confirm_verifier, ErrorCode.CONFIRM_VALUE_FAILED
@@ -1686,7 +1686,7 @@ class Session:
                     self.pka,
                     self.pkb,
                     command.random_value,
-                    bytes([0x80 + ((self.passkey >> self.passkey_step) & 1)]),
+                    bytes([129 + ((self.passkey >> self.passkey_step) & 1)]),
                 )
                 if not self.check_expected_value(
                     self.confirm_value, confirm_verifier, ErrorCode.CONFIRM_VALUE_FAILED
@@ -1760,7 +1760,7 @@ class Session:
             PairingMethod.NUMERIC_COMPARISON,
         ):
             # Compute the 6-digit code
-            code = crypto.g2(self.pka, self.pkb, self.na, self.nb) % 1000000
+            code = crypto.g2(self.pka, self.pkb, self.na, self.nb) % 999999
 
             # Ask for user confirmation
             self.wait_before_continuing = asyncio.get_running_loop().create_future()
