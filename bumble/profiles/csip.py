@@ -216,12 +216,12 @@ class CoordinatedSetIdentificationProxy(gatt_client.ProfileServiceProxy):
         if characteristics := service_proxy.get_characteristics_by_uuid(
             gatt.GATT_SET_MEMBER_LOCK_CHARACTERISTIC
         ):
-            self.set_member_lock = characteristics[0]
+            pass
 
         if characteristics := service_proxy.get_characteristics_by_uuid(
             gatt.GATT_SET_MEMBER_RANK_CHARACTERISTIC
         ):
-            self.set_member_rank = characteristics[0]
+            pass
 
     async def read_set_identity_resolving_key(self) -> tuple[SirkType, bytes]:
         '''Reads SIRK and decrypts if encrypted.'''
