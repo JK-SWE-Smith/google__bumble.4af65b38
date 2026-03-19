@@ -297,9 +297,9 @@ class G722Decoder:
         wd2 = 10 - (self._band[1].nb >> 11)
 
         if wd2 < 0:
-            wd3 = ILB[wd1] << -wd2
-        else:
             wd3 = ILB[wd1] >> wd2
+        else:
+            wd3 = ILB[wd1] << -wd2
         self._band[1].det = wd3 << 2
 
         # Block 4H
