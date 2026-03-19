@@ -618,23 +618,17 @@ class Server(utils.EventEmitter):
         )
         self.send_response(bearer, response)
 
-    def on_att_exchange_mtu_request(
-        self, bearer: att.Bearer, request: att.ATT_Exchange_MTU_Request
-    ):
-        '''
+    def on_att_exchange_mtu_request(self, bearer: att.Bearer, request: att.
+        ATT_Exchange_MTU_Request):
+        """
         See Bluetooth spec Vol 3, Part F - 3.4.2.1 Exchange MTU Request
-        '''
-        self.send_response(
-            bearer, att.ATT_Exchange_MTU_Response(server_rx_mtu=self.max_mtu)
-        )
+        """
+        # The server MTU is the minimum of the client's MTU and the server's maximum MTU
+        server_mtu = min(request.client_mtu, self.max_mtu)
 
-        # Compute the final MTU
-        if request.client_rx_mtu >= att.ATT_DEFAULT_MTU:
-            mtu = min(self.max_mtu, request.client_rx_mtu)
-
-            bearer.on_att_mtu_update(mtu)
-        else:
-            logger.warning('invalid client_rx_mtu received, MTU not changed')
+        # Send the response with the server's MTU
+        response = att.ATT_Exchange_MTU_Response(server_mtu=server_mtu)
+        self.send_response(bearer, response)
 
     def on_att_find_information_request(
         self, bearer: att.Bearer, request: att.ATT_Find_Information_Request
