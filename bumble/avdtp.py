@@ -2036,24 +2036,17 @@ class Stream:
         else:
             logger.warning('unexpected channel close while not CLOSING or ABORTING')
 
-    def __init__(
-        self,
-        protocol: Protocol,
-        local_endpoint: LocalStreamEndPoint,
-        remote_endpoint: StreamEndPointProxy,
-    ) -> None:
-        '''
+    def __init__(self, protocol: Protocol, local_endpoint: LocalStreamEndPoint,
+        remote_endpoint: StreamEndPointProxy) ->None:
+        """
         remote_endpoint must be a subclass of StreamEndPointProxy
 
-        '''
+        """
         self.protocol = protocol
         self.local_endpoint = local_endpoint
         self.remote_endpoint = remote_endpoint
-        self.rtp_channel = None
         self.state = State.IDLE
-
-        local_endpoint.stream = self
-        local_endpoint.in_use = 1
+        self.rtp_channel = None
 
     def __str__(self) -> str:
         return (
