@@ -211,9 +211,6 @@ class Server(utils.EventEmitter):
         characteristic_uuid: core.UUID,
         descriptor_uuid: core.UUID,
     ) -> Descriptor | None:
-        characteristics = self.get_characteristic_attributes(
-            service_uuid, characteristic_uuid
-        )
         if not characteristics:
             return None
 
