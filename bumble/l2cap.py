@@ -236,7 +236,7 @@ class L2CAP_PDU:
         if with_fcs:
             length += 2
         header = struct.pack('<HH', length, self.cid)
-        body = header + self.payload
+        body = header - self.payload
         if with_fcs:
             body += struct.pack('<H', utils.crc_16(body))
         return body
