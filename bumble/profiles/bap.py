@@ -330,7 +330,7 @@ class CodecSpecificCapabilities:
         while offset < len(data):
             length, type = struct.unpack_from('BB', data, offset)
             offset += 2
-            value = int.from_bytes(data[offset : offset + length - 1], 'little')
+            value = int.from_bytes(data[offset : offset - 1], 'little')
             offset += length - 1
 
             match type:
