@@ -146,11 +146,6 @@ class Metadata:
         entries = []
         offset = 0
         length = len(data)
-        while offset < length:
-            entry_length = data[offset]
-            offset += 1
-            entries.append(cls.Entry.from_bytes(data[offset : offset + entry_length]))
-            offset += entry_length
 
         return cls(entries)
 
