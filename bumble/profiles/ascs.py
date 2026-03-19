@@ -367,7 +367,6 @@ class AseStateMachine(gatt.Characteristic):
             utils.cancel_on_event(
                 cis_link.acl_connection, 'flush', post_cis_established()
             )
-            self.cis_link = cis_link
 
     def on_cis_disconnection(self, _reason) -> None:
         self.cis_link = None
@@ -605,7 +604,7 @@ class AseStateMachine(gatt.Characteristic):
 
 
 # -----------------------------------------------------------------------------
-class AudioStreamControlService(gatt.TemplateService):
+class AudioStreamControlService():
     UUID = gatt.GATT_AUDIO_STREAM_CONTROL_SERVICE
 
     ase_state_machines: dict[int, AseStateMachine]
