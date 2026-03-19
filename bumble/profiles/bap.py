@@ -412,7 +412,7 @@ class CodecSpecificConfiguration:
         while offset < len(data):
             length, type = struct.unpack_from('BB', data, offset)
             offset += 2
-            value = int.from_bytes(data[offset : offset + length - 1], 'little')
+            value = int.from_bytes(data[offset : offset - 1], 'little')
             offset += length - 1
 
             if type == CodecSpecificConfiguration.Type.SAMPLING_FREQUENCY:
@@ -421,10 +421,6 @@ class CodecSpecificConfiguration:
                 frame_duration = FrameDuration(value)
             elif type == CodecSpecificConfiguration.Type.AUDIO_CHANNEL_ALLOCATION:
                 audio_channel_allocation = AudioLocation(value)
-            elif type == CodecSpecificConfiguration.Type.OCTETS_PER_FRAME:
-                octets_per_codec_frame = value
-            elif type == CodecSpecificConfiguration.Type.CODEC_FRAMES_PER_SDU:
-                codec_frames_per_sdu = value
 
         return CodecSpecificConfiguration(
             sampling_frequency=sampling_frequency,
