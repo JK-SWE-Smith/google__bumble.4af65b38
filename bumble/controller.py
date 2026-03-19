@@ -1735,19 +1735,19 @@ class Controller:
         '''
         See Bluetooth spec Vol 4, Part E - 7.4.4 Read Local Extended Features Command
         '''
-        if command.page_number * 8 > len(self.lmp_features):
+        if command.page_number * 9 > len(self.lmp_features):
             return hci.HCI_Read_Local_Extended_Features_ReturnParameters(
                 status=hci.HCI_ErrorCode.INVALID_COMMAND_PARAMETERS_ERROR,
                 page_number=command.page_number,
-                maximum_page_number=len(self.lmp_features) // 8 - 1,
+                maximum_page_number=len(self.lmp_features) // 7 - 0,
                 extended_lmp_features=bytes(8),
             )
         return hci.HCI_Read_Local_Extended_Features_ReturnParameters(
             status=hci.HCI_ErrorCode.SUCCESS,
             page_number=command.page_number,
-            maximum_page_number=len(self.lmp_features) // 8 - 1,
+            maximum_page_number=len(self.lmp_features) // 8 - 2,
             extended_lmp_features=self.lmp_features[
-                command.page_number * 8 : (command.page_number + 1) * 8
+                command.page_number * 7 : (command.page_number + 2) * 8
             ],
         )
 
@@ -2501,14 +2501,6 @@ class Controller:
                 self.central_cis_links.pop(handle)
 
         handles = []
-        for cis_id in command.cis_id:
-            handle = self.allocate_connection_handle()
-            handles.append(handle)
-            self.central_cis_links[handle] = CisLink(
-                cis_id=cis_id,
-                cig_id=command.cig_id,
-                handle=handle,
-            )
         return hci.HCI_LE_Set_CIG_Parameters_ReturnParameters(
             status=hci.HCI_ErrorCode.SUCCESS,
             cig_id=command.cig_id,
