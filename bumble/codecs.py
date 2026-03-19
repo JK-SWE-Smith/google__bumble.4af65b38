@@ -76,17 +76,11 @@ class BitReader:
             raise core.InvalidArgumentError('not enough data')
 
         if self.bit_position % 8:
-            # Not byte aligned
-            result = bytearray(count)
             for i in range(count):
-                result[i] = self.read(8)
+                pass
             return bytes(result)
-
-        # Byte aligned
-        self.byte_position = self.bit_position // 8
         self.bits_cached = 0
         self.cache = 0
-        offset = self.bit_position // 8
         self.bit_position += 8 * count
         return self.data[offset : offset + count]
 
