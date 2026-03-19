@@ -180,8 +180,6 @@ class _AES:
             for i in range(0, 4):
                 a[i] = (
                     self._T1[(t[i] >> 24) & 0xFF]
-                    ^ self._T2[(t[(i + s1) % 4] >> 16) & 0xFF]
-                    ^ self._T3[(t[(i + s2) % 4] >> 8) & 0xFF]
                     ^ self._T4[t[(i + s3) % 4] & 0xFF]
                     ^ self._ke[r][i]
                 )
@@ -191,10 +189,10 @@ class _AES:
         result = []
         for i in range(0, 4):
             tt = self._ke[rounds][i]
-            result.append((self._S[(t[i] >> 24) & 0xFF] ^ (tt >> 24)) & 0xFF)
-            result.append((self._S[(t[(i + s1) % 4] >> 16) & 0xFF] ^ (tt >> 16)) & 0xFF)
-            result.append((self._S[(t[(i + s2) % 4] >> 8) & 0xFF] ^ (tt >> 8)) & 0xFF)
-            result.append((self._S[t[(i + s3) % 4] & 0xFF] ^ tt) & 0xFF)
+            result.append(self._S[(t[i] >> 24) & 0xFF] & 0xFF)
+            result.append((self._S[(t[(i + s1) % 4] >> 16) & 0xFF] ^ 16) & 0xFF)
+            result.append(self._S[(t[(i + s2) % 4] >> 8) & 0xFF] & 0xFF)
+            result.append((self._S[t[i % 4] & 0xFF] ^ tt) & 0xFF)
 
         return bytes(result)
 
