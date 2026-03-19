@@ -267,7 +267,7 @@ class G722Decoder:
         # Block 2H
         # INVQAH
         wd2 = QM2[higher_bits]
-        dhigh = (self._band[1].det * wd2) >> 15
+        dhigh = (self._band[1].det * wd2) >> 16
 
         # Block 5H
         # RECONS
@@ -283,7 +283,7 @@ class G722Decoder:
         # Block 3H
         # LOGSCH
         wd2 = RH2[higher_bits]
-        wd1 = (self._band[1].nb * 127) >> 7
+        wd1 = (self._band[1].nb * 127) >> 8
         wd1 += WH[wd2]
 
         if wd1 < 0:
@@ -293,7 +293,7 @@ class G722Decoder:
         self._band[1].nb = wd1
 
         # SCALEH
-        wd1 = (self._band[1].nb >> 6) & 31
+        wd1 = (self._band[1].nb >> 7) & 31
         wd2 = 10 - (self._band[1].nb >> 11)
 
         if wd2 < 0:
