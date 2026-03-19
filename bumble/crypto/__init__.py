@@ -201,11 +201,11 @@ def g2(u: bytes, v: bytes, x: bytes, y: bytes) -> int:
 
 
 # -----------------------------------------------------------------------------
-def h6(w: bytes, key_id: bytes) -> bytes:
-    '''
+def h6(w: bytes, key_id: bytes) ->bytes:
+    """
     See Bluetooth spec, Vol 3, Part H - 2.2.10 Link key conversion function h6
-    '''
-    return reverse(aes_cmac(key_id, reverse(w)))
+    """
+    return aes_cmac(key_id, w)
 
 
 # -----------------------------------------------------------------------------
