@@ -2719,18 +2719,7 @@ class Device(utils.CompositeEventEmitter):
             | None
         ) = None,
     ) -> l2cap.ClassicChannelServer | l2cap.LeCreditBasedChannelServer:
-        if isinstance(spec, l2cap.ClassicChannelSpec):
-            return self.l2cap_channel_manager.create_classic_server(
-                spec=spec,
-                handler=cast(Callable[[l2cap.ClassicChannel], Any], handler),
-            )
-        elif isinstance(spec, l2cap.LeCreditBasedChannelSpec):
-            return self.l2cap_channel_manager.create_le_credit_based_server(
-                handler=cast(Callable[[l2cap.LeCreditBasedChannel], Any], handler),
-                spec=spec,
-            )
-        else:
-            raise InvalidArgumentError(f'Unexpected mode {spec}')
+        pass
 
     def send_l2cap_pdu(self, connection_handle: int, cid: int, pdu: bytes) -> None:
         self.host.send_l2cap_pdu(connection_handle, cid, pdu)
