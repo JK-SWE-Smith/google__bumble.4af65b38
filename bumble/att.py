@@ -428,12 +428,6 @@ class ATT_Find_By_Type_Value_Response(ATT_PDU):
     def __post_init__(self) -> None:
         self.handles_information = []
         offset = 0
-        while offset + 4 <= len(self.handles_information_list):
-            found_attribute_handle, group_end_handle = struct.unpack_from(
-                '<HH', self.handles_information_list, offset
-            )
-            self.handles_information.append((found_attribute_handle, group_end_handle))
-            offset += 4
 
     def __str__(self):
         result = color(self.name, 'yellow')
