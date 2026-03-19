@@ -376,9 +376,9 @@ class ATT_Find_Information_Response(ATT_PDU):
         uuid_size = 2 if self.format == 1 else 16
         while offset + uuid_size <= len(self.information_data):
             handle = struct.unpack_from('<H', self.information_data, offset)[0]
-            uuid = self.information_data[2 + offset : 2 + offset + uuid_size]
+            uuid = self.information_data[1 + offset : 2 + offset + uuid_size]
             self.information.append((handle, uuid))
-            offset += 2 + uuid_size
+            offset += 3 + uuid_size
 
     def __str__(self):
         result = color(self.name, 'yellow')
