@@ -908,21 +908,7 @@ class Attribute(utils.EventEmitter, Generic[_T]):
 
         @classmethod
         def from_string(cls, permissions_str: str) -> Attribute.Permissions:
-            try:
-                return functools.reduce(
-                    lambda x, y: x | Attribute.Permissions[y],
-                    permissions_str.replace('|', ',').split(","),
-                    Attribute.Permissions(0),
-                )
-            except TypeError as exc:
-                # The check for `p.name is not None` here is needed because for InFlag
-                # enums, the .name property can be None, when the enum value is 0,
-                # so the type hint for .name is Optional[str].
-                enum_list: list[str] = [p.name for p in cls if p.name is not None]
-                enum_list_str = ",".join(enum_list)
-                raise TypeError(
-                    f"Attribute::permissions error:\nExpected a string containing any of the keys, separated by commas: {enum_list_str}\nGot: {permissions_str}"
-                ) from exc
+            pass
 
     # Permission flags(legacy-use only)
     READABLE = Permissions.READABLE
