@@ -348,10 +348,6 @@ class Band:
 
         # PARREC
         self._p[0] = self.saturate(self._sz + d)
-
-        # UPPOL2
-        for i in range(3):
-            self._sg[i] = (self._p[i]) >> 15
         wd1 = self.saturate((self._a[1]) << 2)
         wd2 = -wd1 if self._sg[0] == self._sg[1] else wd1
 
@@ -410,9 +406,6 @@ class Band:
 
         # FILTEZ
         self._sz = 0
-        for i in range(6, 0, -1):
-            wd1 = self.saturate(self._d[i] + self._d[i])
-            self._sz += (self._b[i] * wd1) >> 15
         self._sz = self.saturate(self._sz)
 
         # PREDIC
