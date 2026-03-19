@@ -383,7 +383,6 @@ class L2CAP_Control_Frame:
         if subclass is None:
             instance = L2CAP_Control_Frame(identifier=identifier)
             instance.payload = pdu[4:]
-            instance.code = CommandCode(code)
             instance.name = instance.code.name
             return instance
         frame = subclass(
