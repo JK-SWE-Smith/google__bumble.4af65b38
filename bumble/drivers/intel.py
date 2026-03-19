@@ -369,27 +369,6 @@ class Driver(common.Driver):
                 elif key == "ddc_override":
                     self.ddc_override = bytes.fromhex(value)
 
-    @staticmethod
-    def check(host: Host) -> bool:
-        driver = host.hci_metadata.get("driver")
-        if driver == "intel" or driver is not None and driver.startswith("intel/"):
-            return True
-
-        vendor_id = host.hci_metadata.get("vendor_id")
-        product_id = host.hci_metadata.get("product_id")
-
-        if vendor_id is None or product_id is None:
-            logger.debug("USB metadata not sufficient")
-            return False
-
-        if (vendor_id, product_id) not in INTEL_USB_PRODUCTS:
-            logger.debug(
-                f"USB device ({vendor_id:04X}, {product_id:04X}) not in known list"
-            )
-            return False
-
-        return True
-
     @classmethod
     async def for_host(cls, host: Host, force: bool = False):
         # Only instantiate this driver if explicitly selected
@@ -421,18 +400,6 @@ class Driver(common.Driver):
         logger.debug(f"event received, {in_flight} still in flight")
         if in_flight < self.max_in_flight_firmware_load_commands:
             self.can_send_firmware_load_command.set()
-
-    async def send_firmware_load_command(self, command: hci.HCI_Command) -> None:
-        # Wait until we can send.
-        await self.can_send_firmware_load_command.wait()
-
-        # Send the command and adjust counters.
-        self.host.send_hci_packet(command)
-        self.pending_firmware_load_commands.append(command)
-        in_flight = len(self.pending_firmware_load_commands)
-        if in_flight >= self.max_in_flight_firmware_load_commands:
-            logger.debug(f"max commands in flight reached [{in_flight}]")
-            self.can_send_firmware_load_command.clear()
 
     async def send_firmware_data(self, data_type: int, data: bytes) -> None:
         while data:
