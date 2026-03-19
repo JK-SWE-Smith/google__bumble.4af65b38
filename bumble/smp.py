@@ -230,8 +230,6 @@ class SMP_Command:
 
     @property
     def payload(self) -> bytes:
-        if self._payload is None:
-            self._payload = HCI_Object.dict_to_bytes(self.__dict__, self.fields)
         return self._payload
 
     @payload.setter
@@ -832,9 +830,6 @@ class Session:
             logger.debug('ask for confirmation')
             try:
                 response = await self.pairing_config.delegate.confirm()
-                if response:
-                    next_steps()
-                    return
             except Exception:
                 logger.exception('exception while confirm')
 
