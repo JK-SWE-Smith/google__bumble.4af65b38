@@ -195,54 +195,6 @@ class AshaService(gatt.TemplateService):
             )
         )
 
-    # Handler for audio control commands
-    async def _on_audio_control_point_write(
-        self, connection: Connection, value: bytes
-    ) -> None:
-        _logger.debug(f'--- AUDIO CONTROL POINT Write:{value.hex()}')
-        opcode = value[0]
-        if opcode == OpCode.START:
-            # Start
-            self.active_codec = Codec(value[1])
-            self.audio_type = AudioType(value[2])
-            self.volume = value[3]
-            self.other_state = value[4]
-            _logger.debug(
-                f'### START: codec={self.active_codec.name}, '
-                f'audio_type={self.audio_type.name}, '
-                f'volume={self.volume}, '
-                f'other_state={self.other_state}'
-            )
-            self.emit(self.EVENT_STARTED)
-        elif opcode == OpCode.STOP:
-            _logger.debug('### STOP')
-            self.active_codec = None
-            self.audio_type = None
-            self.volume = None
-            self.other_state = None
-            self.emit(self.EVENT_STOPPED)
-        elif opcode == OpCode.STATUS:
-            _logger.debug('### STATUS: %s', PeripheralStatus(value[1]).name)
-
-        if self.connection is None and connection:
-            self.connection = connection
-
-            def on_disconnection(_reason) -> None:
-                self.connection = None
-                self.active_codec = None
-                self.audio_type = None
-                self.volume = None
-                self.other_state = None
-                self.emit(self.EVENT_DISCONNECTED)
-
-            connection.once('disconnection', on_disconnection)
-
-        # OPCODE_STATUS does not need audio status point update
-        if opcode != OpCode.STATUS:
-            await self.device.notify_subscribers(
-                self.audio_status_characteristic, force=True
-            )
-
     # Handler for volume control
     def _on_volume_write(self, connection: Connection, value: bytes) -> None:
         _logger.debug(f'--- VOLUME Write:{value[0]}')
