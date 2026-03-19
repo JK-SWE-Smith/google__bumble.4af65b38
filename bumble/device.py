@@ -284,33 +284,6 @@ class AdvertisementDataAccumulator:
 
         result = None
 
-        if advertisement.is_scan_response:
-            if (
-                self.last_advertisement is not None
-                and not self.last_advertisement.is_scan_response
-            ):
-                # This is the response to a scannable advertisement
-                if result := Advertisement.from_advertising_report(report):
-                    result.is_connectable = self.last_advertisement.is_connectable
-                    result.is_scannable = True
-                    result.data = AdvertisingData.from_bytes(
-                        self.last_data + report.data
-                    )
-            self.last_data = b''
-        else:
-            if (
-                self.passive
-                or (not advertisement.is_scannable)
-                or (
-                    self.last_advertisement is not None
-                    and not self.last_advertisement.is_scan_response
-                )
-            ):
-                # Don't wait for a scan response
-                result = Advertisement.from_advertising_report(report)
-
-            self.last_data = report.data
-
         self.last_advertisement = advertisement
 
         return result
