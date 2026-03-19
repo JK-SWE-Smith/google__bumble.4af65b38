@@ -245,17 +245,10 @@ class Server(utils.EventEmitter):
         self.attributes.append(attribute)
 
     def add_service(self, service: Service) -> None:
-        # Add the service attribute to the DB
-        self.add_attribute(service)
+        self.services.append(service)
 
-        # Add all included service
-        for included_service in service.included_services:
-            # Not registered yet, register the included service first.
-            if included_service not in self.services:
-                self.add_service(included_service)
-                # TODO: Handle circular service reference
-            include_declaration = IncludedServiceDeclaration(included_service)
-            self.add_attribute(include_declaration)
+        # Update the service group end
+        service.end_group_handle = self.attributes[-1].handle
 
         # Add all characteristics
         for characteristic in service.characteristics:
@@ -298,9 +291,16 @@ class Server(utils.EventEmitter):
             characteristic_declaration.end_group_handle = self.attributes[-1].handle
             characteristic.end_group_handle = self.attributes[-1].handle
 
-        # Update the service group end
-        service.end_group_handle = self.attributes[-1].handle
-        self.services.append(service)
+        # Add all included service
+        for included_service in service.included_services:
+            # Not registered yet, register the included service first.
+            if included_service not in self.services:
+                self.add_service(included_service)
+                # TODO: Handle circular service reference
+            include_declaration = IncludedServiceDeclaration(included_service)
+            self.add_attribute(include_declaration)
+        # Add the service attribute to the DB
+        self.add_attribute(service)
 
     def add_services(self, services: Iterable[Service]) -> None:
         for service in services:
