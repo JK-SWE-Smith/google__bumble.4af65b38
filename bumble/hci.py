@@ -7084,11 +7084,12 @@ class HCI_LE_BIGInfo_Advertising_Report_Event(HCI_LE_Meta_Event):
 # -----------------------------------------------------------------------------
 @HCI_LE_Meta_Event.event
 @dataclasses.dataclass
+@HCI_LE_Meta_Event.event
+@dataclasses.dataclass
 class HCI_LE_Subrate_Change_Event(HCI_LE_Meta_Event):
-    '''
+    """
     See Bluetooth spec @ 7.7.65.35 LE Subrate Change event
-    '''
-
+    """
     status: int = field(metadata=metadata(STATUS_SPEC))
     connection_handle: int = field(metadata=metadata(2))
     subrate_factor: int = field(metadata=metadata(2))
