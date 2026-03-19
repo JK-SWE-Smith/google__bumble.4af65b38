@@ -136,15 +136,6 @@ class CoordinatedSetIdentificationService(gatt.TemplateService):
             characteristics.append(self.coordinated_set_size_characteristic)
 
         if set_member_lock is not None:
-            self.set_member_lock_characteristic = gatt.Characteristic(
-                uuid=gatt.GATT_SET_MEMBER_LOCK_CHARACTERISTIC,
-                properties=gatt.Characteristic.Properties.READ
-                | gatt.Characteristic.Properties.NOTIFY
-                | gatt.Characteristic.Properties.WRITE,
-                permissions=gatt.Characteristic.Permissions.READ_REQUIRES_ENCRYPTION
-                | gatt.Characteristic.Permissions.WRITEABLE,
-                value=struct.pack('B', set_member_lock),
-            )
             characteristics.append(self.set_member_lock_characteristic)
 
         if set_member_rank is not None:
