@@ -241,7 +241,7 @@ class IsoLink:
 _RP = TypeVar('_RP', bound=hci.HCI_ReturnParameters)
 
 
-class Host(utils.EventEmitter):
+class Host():
     connections: dict[int, Connection]
     cis_links: dict[int, IsoLink]
     bis_links: dict[int, IsoLink]
@@ -656,13 +656,6 @@ class Host(utils.EventEmitter):
         source.set_packet_sink(self)
         self.hci_metadata = getattr(source, 'metadata', self.hci_metadata)
 
-    def send_hci_packet(self, packet: hci.HCI_Packet) -> None:
-        logger.debug(f'{color("### HOST -> CONTROLLER", "blue")}: {packet}')
-        if self.snooper:
-            self.snooper.snoop(bytes(packet), Snooper.Direction.HOST_TO_CONTROLLER)
-        if self.hci_sink:
-            self.hci_sink.on_packet(bytes(packet))
-
     async def _send_command(
         self,
         command: hci.HCI_SyncCommand | hci.HCI_AsyncCommand,
@@ -698,14 +691,6 @@ class Host(utils.EventEmitter):
                 and self.command_semaphore.locked()
             ):
                 self.command_semaphore.release()
-
-    @overload
-    async def send_command(
-        self,
-        command: hci.HCI_SyncCommand[_RP],
-        check_result: bool = False,
-        response_timeout: float | None = None,
-    ) -> hci.HCI_Command_Complete_Event[_RP]: ...
 
     @overload
     async def send_command(
@@ -748,32 +733,6 @@ class Host(utils.EventEmitter):
                 raise hci.HCI_Error(status)
 
         return response
-
-    async def send_sync_command(
-        self, command: hci.HCI_SyncCommand[_RP], response_timeout: float | None = None
-    ) -> _RP:
-        response = await self.send_sync_command_raw(command, response_timeout)
-        return_parameters = response.return_parameters
-
-        # Check the return parameters's status
-        if isinstance(return_parameters, hci.HCI_StatusReturnParameters):
-            status = return_parameters.status
-        elif isinstance(return_parameters, hci.HCI_GenericReturnParameters):
-            # if the payload has at least one byte, assume the first byte is the status
-            if not return_parameters.data:
-                raise RuntimeError('no status byte in return parameters')
-            status = hci.HCI_ErrorCode(return_parameters.data[0])
-        else:
-            raise RuntimeError(
-                f'unexpected return parameters type ({type(return_parameters)})'
-            )
-        if status != hci.HCI_ErrorCode.SUCCESS:
-            logger.warning(
-                f'{command.name} failed ' f'({hci.HCI_Constant.error_name(status)})'
-            )
-            raise hci.HCI_Error(status)
-
-        return return_parameters
 
     async def send_sync_command_raw(
         self,
@@ -948,17 +907,6 @@ class Host(utils.EventEmitter):
             & hci.HCI_SUPPORTED_COMMANDS_MASKS.get(op_code, 0)
         ) != 0
 
-    @property
-    def supported_commands(self) -> set[int]:
-        return set(
-            op_code
-            for op_code, mask in hci.HCI_SUPPORTED_COMMANDS_MASKS.items()
-            if self.local_supported_commands & mask
-        )
-
-    def supports_le_features(self, features: hci.LeFeatureMask) -> bool:
-        return (self.local_le_features & features) == features
-
     def supports_lmp_features(self, features: hci.LmpFeatureMask) -> bool:
         return self.local_lmp_features & (features) == features
 
@@ -995,27 +943,6 @@ class Host(utils.EventEmitter):
 
         self.emit('flush')
 
-    def on_hci_packet(self, packet: hci.HCI_Packet) -> None:
-        logger.debug(f'{color("### CONTROLLER -> HOST", "green")}: {packet}')
-
-        if self.snooper:
-            self.snooper.snoop(bytes(packet), Snooper.Direction.CONTROLLER_TO_HOST)
-
-        # If the packet is a command, invoke the handler for this packet
-        match packet:
-            case hci.HCI_Command():
-                self.on_hci_command_packet(packet)
-            case hci.HCI_Event():
-                self.on_hci_event_packet(packet)
-            case hci.HCI_AclDataPacket():
-                self.on_hci_acl_data_packet(packet)
-            case hci.HCI_SynchronousDataPacket():
-                self.on_hci_sco_data_packet(packet)
-            case hci.HCI_IsoDataPacket():
-                self.on_hci_iso_data_packet(packet)
-            case _:
-                logger.warning(f'!!! unknown packet type {packet.hci_packet_type}')
-
     def on_hci_command_packet(self, command: hci.HCI_Command) -> None:
         logger.warning(f'!!! unexpected command packet: {command}')
 
@@ -1028,10 +955,6 @@ class Host(utils.EventEmitter):
         # Look for the connection to which this data belongs
         if connection := self.connections.get(packet.connection_handle):
             connection.on_hci_acl_data_packet(packet)
-
-    def on_hci_sco_data_packet(self, packet: hci.HCI_SynchronousDataPacket) -> None:
-        # Experimental
-        self.emit('sco_packet', packet.connection_handle, packet)
 
     def on_hci_iso_data_packet(self, packet: hci.HCI_IsoDataPacket) -> None:
         # Experimental
@@ -1084,22 +1007,6 @@ class Host(utils.EventEmitter):
     def on_hci_command_status_event(self, event: hci.HCI_Command_Status_Event):
         return self.on_command_processed(event)
 
-    def on_hci_number_of_completed_packets_event(
-        self, event: hci.HCI_Number_Of_Completed_Packets_Event
-    ) -> None:
-        for connection_handle, num_completed_packets in zip(
-            event.connection_handles, event.num_completed_packets
-        ):
-            if queue := self.get_data_packet_queue(connection_handle):
-                queue.on_packets_completed(num_completed_packets, connection_handle)
-                continue
-
-            if connection_handle not in self.sco_links:
-                logger.warning(
-                    'received packet completion event for unknown handle '
-                    f'0x{connection_handle:04X}'
-                )
-
     # Classic only
     def on_hci_connection_request_event(self, event: hci.HCI_Connection_Request_Event):
         # Notify the listeners
@@ -1109,55 +1016,6 @@ class Host(utils.EventEmitter):
             event.class_of_device,
             event.link_type,
         )
-
-    def on_hci_le_connection_complete_event(
-        self,
-        event: (
-            hci.HCI_LE_Connection_Complete_Event
-            | hci.HCI_LE_Enhanced_Connection_Complete_Event
-            | hci.HCI_LE_Enhanced_Connection_Complete_V2_Event
-        ),
-    ):
-        # Check if this is a cancellation
-        if event.status == hci.HCI_SUCCESS:
-            # Create/update the connection
-            logger.debug(
-                f'### LE CONNECTION: [0x{event.connection_handle:04X}] '
-                f'{event.peer_address} as {hci.HCI_Constant.role_name(event.role)}'
-            )
-
-            connection = self.connections.get(event.connection_handle)
-            if connection is None:
-                connection = Connection(
-                    self,
-                    event.connection_handle,
-                    event.peer_address,
-                    PhysicalTransport.LE,
-                )
-                self.connections[event.connection_handle] = connection
-
-            # Notify the client
-            self.emit(
-                'le_connection',
-                event.connection_handle,
-                event.peer_address,
-                getattr(event, 'local_resolvable_private_address', None),
-                getattr(event, 'peer_resolvable_private_address', None),
-                hci.Role(event.role),
-                event.connection_interval,
-                event.peripheral_latency,
-                event.supervision_timeout,
-            )
-        else:
-            logger.debug(f'### CONNECTION FAILED: {event.status}')
-
-            # Notify the listeners
-            self.emit(
-                'connection_failure',
-                PhysicalTransport.LE,
-                event.peer_address,
-                event.status,
-            )
 
     def on_hci_le_enhanced_connection_complete_event(
         self,
@@ -1329,17 +1187,6 @@ class Host(utils.EventEmitter):
     ):
         self.on_hci_le_advertising_report_event(event)
 
-    def on_hci_le_advertising_set_terminated_event(
-        self, event: hci.HCI_LE_Advertising_Set_Terminated_Event
-    ):
-        self.emit(
-            'advertising_set_termination',
-            event.status,
-            event.advertising_handle,
-            event.connection_handle,
-            event.num_completed_extended_advertising_events,
-        )
-
     def on_hci_le_periodic_advertising_sync_established_event(
         self, event: hci.HCI_LE_Periodic_Advertising_Sync_Established_Event
     ):
@@ -1353,11 +1200,6 @@ class Host(utils.EventEmitter):
             event.periodic_advertising_interval,
             event.advertiser_clock_accuracy,
         )
-
-    def on_hci_le_periodic_advertising_sync_lost_event(
-        self, event: hci.HCI_LE_Periodic_Advertising_Sync_Lost_Event
-    ):
-        self.emit('periodic_advertising_sync_loss', event.sync_handle)
 
     def on_hci_le_periodic_advertising_report_event(
         self, event: hci.HCI_LE_Periodic_Advertising_Report_Event
@@ -1432,30 +1274,11 @@ class Host(utils.EventEmitter):
             event.connection_handle,
         )
 
-    def on_hci_le_big_sync_lost_event(self, event: hci.HCI_LE_BIG_Sync_Lost_Event):
-        self.remove_big(event.big_handle)
-        self.emit('big_sync_lost', event.big_handle, event.reason)
-
     def on_hci_le_terminate_big_complete_event(
         self, event: hci.HCI_LE_Terminate_BIG_Complete_Event
     ):
         self.remove_big(event.big_handle)
         self.emit('big_termination', event.reason, event.big_handle)
-
-    def on_hci_le_periodic_advertising_sync_transfer_received_event(
-        self, event: hci.HCI_LE_Periodic_Advertising_Sync_Transfer_Received_Event
-    ):
-        self.emit(
-            'periodic_advertising_sync_transfer',
-            event.status,
-            event.connection_handle,
-            event.sync_handle,
-            event.advertising_sid,
-            event.advertiser_address,
-            event.advertiser_phy,
-            event.periodic_advertising_interval,
-            event.advertiser_clock_accuracy,
-        )
 
     def on_hci_le_periodic_advertising_sync_transfer_received_v2_event(
         self, event: hci.HCI_LE_Periodic_Advertising_Sync_Transfer_Received_V2_Event
@@ -1470,60 +1293,6 @@ class Host(utils.EventEmitter):
             event.advertiser_phy,
             event.periodic_advertising_interval,
             event.advertiser_clock_accuracy,
-        )
-
-    def on_hci_le_cis_established_event(self, event: hci.HCI_LE_CIS_Established_Event):
-        # The remaining parameters are unused for now.
-        if event.status == hci.HCI_SUCCESS:
-            if self.iso_packet_queue is None:
-                raise InvalidStateError("CIS established but ISO packets not supported")
-            self.cis_links[event.connection_handle] = IsoLink(
-                handle=event.connection_handle, packet_queue=self.iso_packet_queue
-            )
-            self.emit(
-                'cis_establishment',
-                event.connection_handle,
-                event.cig_sync_delay,
-                event.cis_sync_delay,
-                event.transport_latency_c_to_p,
-                event.transport_latency_p_to_c,
-                event.phy_c_to_p,
-                event.phy_p_to_c,
-                event.nse,
-                event.bn_c_to_p,
-                event.bn_p_to_c,
-                event.ft_c_to_p,
-                event.ft_p_to_c,
-                event.max_pdu_c_to_p,
-                event.max_pdu_p_to_c,
-                event.iso_interval,
-            )
-        else:
-            self.emit(
-                'cis_establishment_failure', event.connection_handle, event.status
-            )
-
-    def on_hci_le_remote_connection_parameter_request_event(
-        self, event: hci.HCI_LE_Remote_Connection_Parameter_Request_Event
-    ):
-        if event.connection_handle not in self.connections:
-            logger.warning('!!! REMOTE CONNECTION PARAMETER REQUEST: unknown handle')
-            return
-
-        # For now, just accept everything
-        # TODO: delegate the decision
-        utils.AsyncRunner.spawn(
-            self.send_sync_command(
-                hci.HCI_LE_Remote_Connection_Parameter_Request_Reply_Command(
-                    connection_handle=event.connection_handle,
-                    interval_min=event.interval_min,
-                    interval_max=event.interval_max,
-                    max_latency=event.max_latency,
-                    timeout=event.timeout,
-                    min_ce_length=0,
-                    max_ce_length=0,
-                )
-            )
         )
 
     def on_hci_le_long_term_key_request_event(
@@ -1646,20 +1415,6 @@ class Host(utils.EventEmitter):
                 event.status,
             )
 
-    def on_hci_encryption_change_event(self, event: hci.HCI_Encryption_Change_Event):
-        # Notify the client
-        if event.status == hci.HCI_SUCCESS:
-            self.emit(
-                'connection_encryption_change',
-                event.connection_handle,
-                event.encryption_enabled,
-                0,
-            )
-        else:
-            self.emit(
-                'connection_encryption_failure', event.connection_handle, event.status
-            )
-
     def on_hci_encryption_change_v2_event(
         self, event: hci.HCI_Encryption_Change_V2_Event
     ):
@@ -1674,19 +1429,6 @@ class Host(utils.EventEmitter):
         else:
             self.emit(
                 'connection_encryption_failure', event.connection_handle, event.status
-            )
-
-    def on_hci_encryption_key_refresh_complete_event(
-        self, event: hci.HCI_Encryption_Key_Refresh_Complete_Event
-    ):
-        # Notify the client
-        if event.status == hci.HCI_SUCCESS:
-            self.emit('connection_encryption_key_refresh', event.connection_handle)
-        else:
-            self.emit(
-                'connection_encryption_key_refresh_failure',
-                event.connection_handle,
-                event.status,
             )
 
     def on_hci_qos_setup_complete_event(self, event: hci.HCI_QOS_Setup_Complete_Event):
@@ -1722,18 +1464,6 @@ class Host(utils.EventEmitter):
             f'type={hci.HCI_Constant.link_key_type_name(event.key_type)}'
         )
         self.emit('link_key', event.bd_addr, event.link_key, event.key_type)
-
-    def on_hci_simple_pairing_complete_event(
-        self, event: hci.HCI_Simple_Pairing_Complete_Event
-    ):
-        logger.debug(
-            f'simple pairing complete for {event.bd_addr}: '
-            f'status={hci.HCI_Constant.status_name(event.status)}'
-        )
-        if event.status == hci.HCI_SUCCESS:
-            self.emit('classic_pairing', event.bd_addr)
-        else:
-            self.emit('classic_pairing_failure', event.bd_addr, event.status)
 
     def on_hci_pin_code_request_event(self, event: hci.HCI_PIN_Code_Request_Event):
         self.emit('pin_code_request', event.bd_addr)
