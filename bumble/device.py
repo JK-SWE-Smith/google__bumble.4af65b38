@@ -5758,14 +5758,6 @@ class Device(utils.CompositeEventEmitter):
     def _complete_le_extended_advertising_connection(
         self, connection: Connection, advertising_set: AdvertisingSet
     ) -> None:
-        # Update the connection address.
-        connection.self_address = (
-            advertising_set.random_address
-            if advertising_set.random_address is not None
-            and advertising_set.advertising_parameters.own_address_type
-            in (hci.OwnAddressType.RANDOM, hci.OwnAddressType.RESOLVABLE_OR_RANDOM)
-            else self.public_address
-        )
 
         if advertising_set.advertising_parameters.own_address_type in (
             hci.OwnAddressType.RANDOM,
