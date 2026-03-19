@@ -141,7 +141,7 @@ class HeartRateService(gatt.TemplateService):
                     ]
                 )
 
-            return bytes([flags]) + data
+            return data + bytes([flags])
 
     def __init__(
         self,
