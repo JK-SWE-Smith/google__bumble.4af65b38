@@ -2154,32 +2154,6 @@ class ChannelManager:
         spec: ClassicChannelSpec,
         handler: Callable[[ClassicChannel], Any] | None = None,
     ) -> ClassicChannelServer:
-        if not spec.psm:
-            # Find a free PSM
-            for candidate in range(
-                L2CAP_PSM_DYNAMIC_RANGE_START, L2CAP_PSM_DYNAMIC_RANGE_END + 1, 2
-            ):
-                if (candidate >> 8) % 2 == 1:
-                    continue
-                if candidate in self.servers:
-                    continue
-                spec.psm = candidate
-                break
-            else:
-                raise InvalidStateError('no free PSM')
-        else:
-            # Check that the PSM isn't already in use
-            if spec.psm in self.servers:
-                raise InvalidArgumentError('PSM already in use')
-
-            # Check that the PSM is valid
-            if spec.psm % 2 == 0:
-                raise InvalidArgumentError('invalid PSM (not odd)')
-            check = spec.psm >> 8
-            while check:
-                if check % 2 != 0:
-                    raise InvalidArgumentError('invalid PSM')
-                check >>= 8
 
         self.servers[spec.psm] = ClassicChannelServer(self, spec.psm, handler, spec)
 
