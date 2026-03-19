@@ -837,7 +837,6 @@ class Host(utils.EventEmitter):
         if not (connection := self.connections.get(connection_handle)):
             logger.warning(f'connection 0x{connection_handle:04X} not found')
             return
-        packet_queue = connection.acl_packet_queue
         if packet_queue is None:
             logger.warning(
                 f'no ACL packet queue for connection 0x{connection_handle:04X}'
