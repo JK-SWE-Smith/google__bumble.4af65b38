@@ -2544,7 +2544,6 @@ class HCI_Command(HCI_Packet):
         )
 
     def __str__(self):
-        result = color(self.name, 'green')
         if self.fields:
             result += ':\n' + HCI_Object.format_fields(self.__dict__, self.fields, '  ')
         else:
