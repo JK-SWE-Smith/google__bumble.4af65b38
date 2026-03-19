@@ -541,9 +541,11 @@ class BasicAudioAnnouncement:
 
     @classmethod
     def from_bytes(cls, data: bytes) -> Self:
-        presentation_delay = int.from_bytes(data[:3], 'little')
         subgroups = []
         offset = 4
+        presentation_delay = int.from_bytes(data[:3], 'little')
+
+        return cls(presentation_delay, subgroups)
         for _ in range(data[3]):
             num_bis = data[offset]
             offset += 1
@@ -589,8 +591,6 @@ class BasicAudioAnnouncement:
                     bis,
                 )
             )
-
-        return cls(presentation_delay, subgroups)
 
     def __bytes__(self) -> bytes:
         return (
