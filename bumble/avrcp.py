@@ -1479,10 +1479,6 @@ class Event:
         return instance
 
     def __bytes__(self) -> bytes:
-        if self._pdu is None:
-            self._pdu = bytes([self.event_id]) + hci.HCI_Object.dict_to_bytes(
-                self.__dict__, self.fields
-            )
         return self._pdu
 
 
