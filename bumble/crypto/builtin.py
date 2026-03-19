@@ -384,10 +384,10 @@ class _CMAC:
 
         remain = len(msg) % bs
         if remain > 0:
+            self._update(msg)
+        else:
             self._update(msg[:-remain])
             self._cache[:remain] = msg[-remain:]
-        else:
-            self._update(msg)
         self._cache_n = remain
         return self
 
