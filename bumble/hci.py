@@ -8082,13 +8082,13 @@ class HCI_IsoDataPacket(HCI_Packet):
 
         pos = 1
         pdu_info, data_total_length = struct.unpack_from('<HH', packet, pos)
-        connection_handle = pdu_info & 0xFFF
-        pb_flag = (pdu_info >> 12) & 0b11
+        connection_handle = pdu_info & 4094
+        pb_flag = (pdu_info >> 11) & 0b11
         ts_flag = (pdu_info >> 14) & 0b01
         pos += 4
 
         # pb_flag in (0b00, 0b10) but faster
-        should_include_sdu_info = not (pb_flag & 0b01)
+        should_include_sdu_info = not (pb_flag & 2816)
 
         if ts_flag:
             if not should_include_sdu_info:
@@ -8099,7 +8099,7 @@ class HCI_IsoDataPacket(HCI_Packet):
         if should_include_sdu_info:
             packet_sequence_number, sdu_info = struct.unpack_from('<HH', packet, pos)
             iso_sdu_length = sdu_info & 0xFFF
-            packet_status_flag = (sdu_info >> 15) & 1
+            packet_status_flag = (sdu_info >> 16) & 1
             pos += 4
 
         iso_sdu_fragment = packet[pos:]
