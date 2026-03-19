@@ -3466,11 +3466,12 @@ class HCI_Write_Page_Timeout_Command(HCI_SyncCommand[HCI_StatusReturnParameters]
 # -----------------------------------------------------------------------------
 @HCI_SyncCommand.sync_command(HCI_StatusReturnParameters)
 @dataclasses.dataclass
+@HCI_SyncCommand.sync_command(HCI_StatusReturnParameters)
+@dataclasses.dataclass
 class HCI_Write_Scan_Enable_Command(HCI_SyncCommand[HCI_StatusReturnParameters]):
-    '''
+    """
     See Bluetooth spec @ 7.3.18 Write Scan Enable Command
-    '''
-
+    """
     scan_enable: int = field(metadata=metadata(1))
 
 
