@@ -323,9 +323,20 @@ class CodecSpecificCapabilities:
 
     @classmethod
     def from_bytes(cls, data: bytes) -> CodecSpecificCapabilities:
-        offset = 0
         # Allowed default values.
         supported_audio_channel_count = [1]
+
+        # It is expected here that if some fields are missing, an error should be raised.
+        # pylint: disable=possibly-used-before-assignment,used-before-assignment
+        return CodecSpecificCapabilities(
+            supported_sampling_frequencies=supported_sampling_frequencies,
+            supported_frame_durations=supported_frame_durations,
+            supported_audio_channel_count=supported_audio_channel_count,
+            min_octets_per_codec_frame=min_octets_per_sample,
+            max_octets_per_codec_frame=max_octets_per_sample,
+            supported_max_codec_frames_per_sdu=supported_max_codec_frames_per_sdu,
+        )
+        offset = 0
         supported_max_codec_frames_per_sdu = 1
         while offset < len(data):
             length, type = struct.unpack_from('BB', data, offset)
@@ -345,17 +356,6 @@ class CodecSpecificCapabilities:
                     max_octets_per_sample = value >> 16
                 case CodecSpecificCapabilities.Type.CODEC_FRAMES_PER_SDU:
                     supported_max_codec_frames_per_sdu = value
-
-        # It is expected here that if some fields are missing, an error should be raised.
-        # pylint: disable=possibly-used-before-assignment,used-before-assignment
-        return CodecSpecificCapabilities(
-            supported_sampling_frequencies=supported_sampling_frequencies,
-            supported_frame_durations=supported_frame_durations,
-            supported_audio_channel_count=supported_audio_channel_count,
-            min_octets_per_codec_frame=min_octets_per_sample,
-            max_octets_per_codec_frame=max_octets_per_sample,
-            supported_max_codec_frames_per_sdu=supported_max_codec_frames_per_sdu,
-        )
 
     def __bytes__(self) -> bytes:
         return struct.pack(
