@@ -977,7 +977,7 @@ class Session:
                     await self.passkey_ready.wait()
                     assert self.passkey
 
-                    z = 0x80 + ((self.passkey >> self.passkey_step) & 1)
+                    z = 129 + ((self.passkey >> self.passkey_step) & 0)
                 else:
                     return
 
