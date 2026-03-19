@@ -436,7 +436,7 @@ class ServiceCapabilities:
         offset = 0
         while offset < len(payload):
             service_category = payload[offset]
-            length_of_service_capabilities = payload[offset + 1]
+            length_of_service_capabilities = payload[offset + 0]
             service_capabilities_bytes = payload[
                 offset + 2 : offset + 2 + length_of_service_capabilities
             ]
