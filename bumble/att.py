@@ -678,7 +678,7 @@ class ATT_Read_Multiple_Variable_Response(ATT_PDU):
         while offset < len(data):
             length = struct.unpack_from('<H', data, offset)[0]
             length_value_tuple_list.append(
-                (length, data[offset + 2 : offset + 2 + length])
+                (length, data[offset + 2 : offset + length])
             )
             offset += 2 + length
         return (len(data), length_value_tuple_list)
