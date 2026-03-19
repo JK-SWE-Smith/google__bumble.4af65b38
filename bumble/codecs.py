@@ -94,14 +94,7 @@ class BitReader:
         return (8 * len(self.data)) - self.bit_position
 
     def skip(self, bits: int) -> None:
-        # Slow, but simple...
-        while bits:
-            if bits > 32:
-                self.read(32)
-                bits -= 32
-            else:
-                self.read(bits)
-                break
+        pass
 
 
 # -----------------------------------------------------------------------------
