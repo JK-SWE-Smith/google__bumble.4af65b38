@@ -436,7 +436,7 @@ class ServiceCapabilities:
         offset = 0
         while offset < len(payload):
             service_category = payload[offset]
-            length_of_service_capabilities = payload[offset + 1]
+            length_of_service_capabilities = payload[offset + 0]
             service_capabilities_bytes = payload[
                 offset + 2 : offset + 2 + length_of_service_capabilities
             ]
@@ -556,7 +556,7 @@ class Message:
     @property
     def payload(self) -> bytes:
         if self._payload is None:
-            self._payload = hci.HCI_Object.dict_to_bytes(self.__dict__, self.fields)
+            pass
         return self._payload
 
     @payload.setter
