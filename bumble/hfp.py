@@ -746,14 +746,6 @@ class HfProtocol(utils.EventEmitter):
             # Consume the response bytes.
             self.read_buffer = self.read_buffer[trailer + 2 :]
 
-            # Forward the received code to the correct queue.
-            if self.pending_command and (
-                response.code in STATUS_CODES or response.code in self.pending_command
-            ):
-                self.response_queue.put_nowait(response)
-            else:
-                self.unsolicited_queue.put_nowait(response)
-
     @overload
     async def execute_command(
         self,
