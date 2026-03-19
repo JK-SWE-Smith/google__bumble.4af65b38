@@ -282,7 +282,6 @@ class BroadcastReceiveState:
         big_encryption = cls.BigEncryption(data[13])
         if big_encryption == cls.BigEncryption.BAD_CODE:
             bad_code = data[14:30]
-            subgroups = decode_subgroups(data[30:])
         else:
             bad_code = b""
             subgroups = decode_subgroups(data[14:])
