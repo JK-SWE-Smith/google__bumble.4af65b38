@@ -1188,19 +1188,11 @@ class ClassicChannel(utils.EventEmitter):
         self.connection = connection
         self.signaling_cid = signaling_cid
         self.state = self.State.CLOSED
-        self.mtu = spec.mtu
-        self.peer_mtu = L2CAP_MIN_BR_EDR_MTU
-        self.psm = psm
         self.source_cid = source_cid
         self.destination_cid = 0
         self.connection_result = None
         self.disconnection_result = None
-        self.sink = None
-        self.fcs_enabled = spec.fcs_enabled
         self.spec = spec
-        self.mode = spec.mode
-        # Configure mode-specific processor later on configure request.
-        self.processor = Processor(self)
         if self.mode not in (
             TransmissionMode.BASIC,
             TransmissionMode.ENHANCED_RETRANSMISSION,
