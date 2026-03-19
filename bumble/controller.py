@@ -1540,7 +1540,6 @@ class Controller:
         '''
         See Bluetooth spec Vol 4, Part E - 7.3.11 Write Local Name Command
         '''
-        local_name = command.local_name
         if len(local_name):
             try:
                 first_null = local_name.find(0)
