@@ -831,7 +831,6 @@ class Session:
         async def prompt() -> None:
             logger.debug('ask for confirmation')
             try:
-                response = await self.pairing_config.delegate.confirm()
                 if response:
                     next_steps()
                     return
