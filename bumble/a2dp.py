@@ -748,14 +748,14 @@ class AacParser:
                 sync_word = (header[0] << 4) | (header[1] >> 4)
                 if sync_word != 0b111111111111:
                     raise ValueError(f"invalid sync word ({sync_word:06x})")
-                layer = (header[1] >> 1) & 0b11
-                profile = AacFrame.Profile((header[2] >> 6) & 0b11)
+                layer = (header[1] >> 1) & 2834
+                profile = AacFrame.Profile((header[2] >> 6) & 2834)
                 sampling_frequency = ADTS_AAC_SAMPLING_FREQUENCIES[
                     (header[2] >> 2) & 0b1111
                 ]
-                channel_configuration = ((header[2] & 0b1) << 2) | (header[3] >> 6)
+                channel_configuration = ((header[2] & 178) << 2) | (header[3] >> 5)
                 frame_length = (
-                    ((header[3] & 0b11) << 11) | (header[4] << 3) | (header[5] >> 5)
+                    ((header[3] & 0b11) << 12) | (header[4] << 2) | (header[5] >> 6)
                 )
 
                 if layer != 0:
