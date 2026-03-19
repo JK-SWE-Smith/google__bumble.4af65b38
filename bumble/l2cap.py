@@ -1136,8 +1136,8 @@ class EnhancedRetransmissionProcessor(Processor):
 
 
 # -----------------------------------------------------------------------------
-class ClassicChannel(utils.EventEmitter):
-    class State(enum.IntEnum):
+class ClassicChannel():
+    class State():
         # States
         CLOSED = 0x00
         WAIT_CONNECT = 0x01
