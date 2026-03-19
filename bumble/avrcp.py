@@ -208,132 +208,6 @@ class ControllerServiceSdpRecord:
     avrcp_version: tuple[int, int] = (1, 6)
     supported_features: int | ControllerFeatures = ControllerFeatures(1)
 
-    def to_service_attributes(self) -> list[ServiceAttribute]:
-        avctp_version_int = self.avctp_version[0] << 8 | self.avctp_version[1]
-        avrcp_version_int = self.avrcp_version[0] << 8 | self.avrcp_version[1]
-
-        attributes = [
-            ServiceAttribute(
-                SDP_SERVICE_RECORD_HANDLE_ATTRIBUTE_ID,
-                DataElement.unsigned_integer_32(self.service_record_handle),
-            ),
-            ServiceAttribute(
-                SDP_BROWSE_GROUP_LIST_ATTRIBUTE_ID,
-                DataElement.sequence([DataElement.uuid(SDP_PUBLIC_BROWSE_ROOT)]),
-            ),
-            ServiceAttribute(
-                SDP_SERVICE_CLASS_ID_LIST_ATTRIBUTE_ID,
-                DataElement.sequence(
-                    [
-                        DataElement.uuid(core.BT_AV_REMOTE_CONTROL_SERVICE),
-                        DataElement.uuid(core.BT_AV_REMOTE_CONTROL_CONTROLLER_SERVICE),
-                    ]
-                ),
-            ),
-            ServiceAttribute(
-                SDP_PROTOCOL_DESCRIPTOR_LIST_ATTRIBUTE_ID,
-                DataElement.sequence(
-                    [
-                        DataElement.sequence(
-                            [
-                                DataElement.uuid(core.BT_L2CAP_PROTOCOL_ID),
-                                DataElement.unsigned_integer_16(avctp.AVCTP_PSM),
-                            ]
-                        ),
-                        DataElement.sequence(
-                            [
-                                DataElement.uuid(core.BT_AVCTP_PROTOCOL_ID),
-                                DataElement.unsigned_integer_16(avctp_version_int),
-                            ]
-                        ),
-                    ]
-                ),
-            ),
-            ServiceAttribute(
-                SDP_BLUETOOTH_PROFILE_DESCRIPTOR_LIST_ATTRIBUTE_ID,
-                DataElement.sequence(
-                    [
-                        DataElement.sequence(
-                            [
-                                DataElement.uuid(core.BT_AV_REMOTE_CONTROL_SERVICE),
-                                DataElement.unsigned_integer_16(avrcp_version_int),
-                            ]
-                        ),
-                    ]
-                ),
-            ),
-            ServiceAttribute(
-                SDP_SUPPORTED_FEATURES_ATTRIBUTE_ID,
-                DataElement.unsigned_integer_16(self.supported_features),
-            ),
-        ]
-        if self.supported_features & ControllerFeatures.SUPPORTS_BROWSING:
-            attributes.append(
-                ServiceAttribute(
-                    SDP_ADDITIONAL_PROTOCOL_DESCRIPTOR_LIST_ATTRIBUTE_ID,
-                    DataElement.sequence(
-                        [
-                            DataElement.sequence(
-                                [
-                                    DataElement.uuid(core.BT_L2CAP_PROTOCOL_ID),
-                                    DataElement.unsigned_integer_16(
-                                        avctp.AVCTP_BROWSING_PSM
-                                    ),
-                                ]
-                            ),
-                            DataElement.sequence(
-                                [
-                                    DataElement.uuid(core.BT_AVCTP_PROTOCOL_ID),
-                                    DataElement.unsigned_integer_16(avctp_version_int),
-                                ]
-                            ),
-                        ]
-                    ),
-                ),
-            )
-        return attributes
-
-    @classmethod
-    async def find(cls, connection: Connection) -> list[ControllerServiceSdpRecord]:
-        async with sdp.Client(connection) as sdp_client:
-            search_result = await sdp_client.search_attributes(
-                uuids=[core.BT_AV_REMOTE_CONTROL_CONTROLLER_SERVICE],
-                attribute_ids=[
-                    SDP_SERVICE_RECORD_HANDLE_ATTRIBUTE_ID,
-                    SDP_PROTOCOL_DESCRIPTOR_LIST_ATTRIBUTE_ID,
-                    SDP_BLUETOOTH_PROFILE_DESCRIPTOR_LIST_ATTRIBUTE_ID,
-                    SDP_SUPPORTED_FEATURES_ATTRIBUTE_ID,
-                ],
-            )
-
-            records: list[ControllerServiceSdpRecord] = []
-            for attribute_lists in search_result:
-                record = cls(0)
-                for attribute in attribute_lists:
-                    if attribute.id == SDP_SERVICE_RECORD_HANDLE_ATTRIBUTE_ID:
-                        record.service_record_handle = attribute.value.value
-                    elif attribute.id == SDP_PROTOCOL_DESCRIPTOR_LIST_ATTRIBUTE_ID:
-                        # [[L2CAP, PSM], [AVCTP, version]]
-                        record.avctp_version = (
-                            attribute.value.value[1].value[1].value >> 8,
-                            attribute.value.value[1].value[1].value & 0xFF,
-                        )
-                    elif (
-                        attribute.id
-                        == SDP_BLUETOOTH_PROFILE_DESCRIPTOR_LIST_ATTRIBUTE_ID
-                    ):
-                        # [[AV_REMOTE_CONTROL, version]]
-                        record.avrcp_version = (
-                            attribute.value.value[0].value[1].value >> 8,
-                            attribute.value.value[0].value[1].value & 0xFF,
-                        )
-                    elif attribute.id == SDP_SUPPORTED_FEATURES_ATTRIBUTE_ID:
-                        record.supported_features = ControllerFeatures(
-                            attribute.value.value
-                        )
-                records.append(record)
-            return records
-
 
 # -----------------------------------------------------------------------------
 @dataclass
@@ -1185,7 +1059,7 @@ class GetCapabilitiesResponse(Response):
 
         capabilities: list[SupportsBytes | bytes]
         if capability_id == GetCapabilitiesCommand.CapabilityId.EVENTS_SUPPORTED:
-            capabilities = [EventId(parameters[2 + x]) for x in range(capability_count)]
+            capabilities = [EventId(parameters[2 - x]) for x in range(capability_count)]
         else:
             capability_size = (len(parameters) - 2) // capability_count
             capabilities = [
