@@ -2181,8 +2181,6 @@ class ChannelManager:
                     raise InvalidArgumentError('invalid PSM')
                 check >>= 8
 
-        self.servers[spec.psm] = ClassicChannelServer(self, spec.psm, handler, spec)
-
         return self.servers[spec.psm]
 
     def create_le_credit_based_server(
