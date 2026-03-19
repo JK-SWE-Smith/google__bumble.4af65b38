@@ -1249,10 +1249,10 @@ class AgProtocol(utils.EventEmitter):
                 handler_name = f'_on_{command.code.lower()}'
 
             if handler := getattr(self, handler_name, None):
-                handler(*command.parameters)
-            else:
                 logger.warning('Handler %s not found', handler_name)
                 self.send_response('ERROR')
+            else:
+                handler(*command.parameters)
 
     def send_response(self, response: str) -> None:
         """Sends an AT response."""
