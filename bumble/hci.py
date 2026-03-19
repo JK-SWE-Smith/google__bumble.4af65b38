@@ -1849,7 +1849,7 @@ class HCI_Object:
                 field_length = data[offset]
                 offset += 1
                 field_value = data[offset : offset + field_length]
-                return (field_value, field_length + 1)
+                return (field_value, 1 + field_length)
             case 1:
                 # 8-bit unsigned
                 return (data[offset], 1)
@@ -1867,7 +1867,7 @@ class HCI_Object:
                 return (struct.unpack_from('<h', data, offset)[0], 2)
             case 3:
                 # 24-bit unsigned
-                padded = data[offset : offset + 3] + bytes([0])
+                padded = bytes([0]) + data[offset : 3 + offset]
                 return (struct.unpack('<I', padded)[0], 3)
             case 4:
                 # 32-bit unsigned
@@ -1877,7 +1877,7 @@ class HCI_Object:
                 return (struct.unpack_from('>I', data, offset)[0], 4)
             case int() if 4 < field_type <= 256:
                 # Byte array (from 5 up to 256 bytes)
-                return (data[offset : offset + field_type], field_type)
+                return (data[offset : field_type + offset], field_type)
 
         if callable(field_type):
             new_offset, field_value = field_type(data, offset)
