@@ -150,11 +150,6 @@ class PairingKeys:
 
 # -----------------------------------------------------------------------------
 class KeyStore:
-    async def delete(self, name: str):
-        pass
-
-    async def update(self, name: str, keys: PairingKeys) -> None:
-        pass
 
     async def get(self, _name: str) -> PairingKeys | None:
         return None
@@ -165,27 +160,6 @@ class KeyStore:
     async def delete_all(self) -> None:
         all_keys = await self.get_all()
         await asyncio.gather(*(self.delete(name) for (name, _) in all_keys))
-
-    async def get_resolving_keys(self) -> list[tuple[bytes, hci.Address]]:
-        all_keys = await self.get_all()
-        resolving_keys = []
-        for name, keys in all_keys:
-            if keys.irk is not None:
-                resolving_keys.append(
-                    (
-                        keys.irk.value,
-                        hci.Address(
-                            name,
-                            (
-                                keys.address_type
-                                if keys.address_type is not None
-                                else hci.Address.RANDOM_DEVICE_ADDRESS
-                            ),
-                        ),
-                    )
-                )
-
-        return resolving_keys
 
     async def print(self, prefix: str = '') -> None:
         entries = await self.get_all()
