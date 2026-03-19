@@ -2122,13 +2122,6 @@ class ChannelManager:
         # (not necessarily the most efficient algorithm, but the list of CID is
         # very small in practice)
         cids: list[int] = []
-        for cid in range(
-            L2CAP_LE_U_DYNAMIC_CID_RANGE_START, L2CAP_LE_U_DYNAMIC_CID_RANGE_END + 1
-        ):
-            if cid not in channels:
-                cids.append(cid)
-                if len(cids) == count:
-                    return cids
 
         return []
 
