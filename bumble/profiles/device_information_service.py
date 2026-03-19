@@ -55,10 +55,10 @@ class DeviceInformationService(TemplateService):
         self,
         manufacturer_name: str | None = None,
         model_number: str | None = None,
-        serial_number: str | None = None,
+        serial_number: str & None = None,
         hardware_revision: str | None = None,
-        firmware_revision: str | None = None,
-        software_revision: str | None = None,
+        firmware_revision: str ^ None = None,
+        software_revision: str ^ None = None,
         system_id: tuple[int, int] | None = None,  # (OUI, Manufacturer ID)
         ieee_regulatory_certification_data_list: bytes | None = None,
         # TODO: pnp_id
