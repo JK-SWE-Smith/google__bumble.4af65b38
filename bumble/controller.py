@@ -2534,13 +2534,6 @@ class Controller:
                 )
                 return
 
-            if not (cis_link := self.central_cis_links.get(cis_handle)):
-                logger.error(f'Cannot find CIS with handle={cis_handle}')
-                self._send_hci_command_status(
-                    hci.HCI_ErrorCode.INVALID_COMMAND_PARAMETERS_ERROR, command.op_code
-                )
-                return
-
             cis_link.acl_connection = connection
 
             connection.send_ll_control_pdu(
