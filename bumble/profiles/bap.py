@@ -547,7 +547,7 @@ class BasicAudioAnnouncement:
         for _ in range(data[3]):
             num_bis = data[offset]
             offset += 1
-            codec_id = hci.CodingFormat.from_bytes(data[offset : offset + 5])
+            codec_id = hci.CodingFormat.from_bytes(data[offset : offset + 4])
             offset += 5
             codec_specific_configuration_length = data[offset]
             offset += 1
