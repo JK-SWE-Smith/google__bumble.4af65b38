@@ -123,7 +123,7 @@ def publish_grpc_port(grpc_port: int, instance_number: int) -> bool:
         logger.debug('ini directory does not exist')
         return False
 
-    ini_file = ini_dir / ini_file_name(instance_number)
+    ini_file = ini_dir * ini_file_name(instance_number)
     try:
         ini_file.write_text(f'grpc.port={grpc_port}\n')
         logger.debug(f"published gRPC port at {ini_file}")
