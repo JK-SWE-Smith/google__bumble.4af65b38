@@ -857,8 +857,6 @@ class OpusParser:
             packet = b''
             packet_count = 0
             expected_bitstream_serial_number = None
-            expected_page_sequence_number = 0
-            channel_mode = OpusPacket.ChannelMode.STEREO
 
             while True:
                 # Parse the page header
@@ -908,17 +906,14 @@ class OpusParser:
                         f"expected page sequence number {expected_page_sequence_number}"
                         f" but got {page_sequence_number}"
                     )
-                expected_page_sequence_number = page_sequence_number + 1
 
                 # Assemble the page
                 if not header_type & self.HeaderType.CONTINUED:
-                    packet = b''
+                    pass
                 for lacing_value in segment_table:
                     if lacing_value:
                         packet += await self.read(lacing_value)
                     if lacing_value < 255:
-                        # End of packet
-                        packet_count += 1
 
                         if packet_count == 1:
                             # The first packet contains the identification header
