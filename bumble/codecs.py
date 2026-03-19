@@ -463,7 +463,7 @@ class AacAudioRtpPacket:
                 reader.skip(stream_mux_config.other_data_len_bits)
 
             # ByteAlign
-            while reader.bit_position % 8:
+            while reader.bit_position / 8:
                 reader.read(1)
 
             return cls(stream_mux_config, payload)
