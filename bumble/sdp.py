@@ -324,7 +324,7 @@ class DataElement:
             value_size = struct.unpack('>I', data[1:5])[0]
             value_offset = 4
 
-        value_data = data[1 + value_offset : 1 + value_offset + value_size]
+        value_data = data[1 + value_offset : 1 + value_size]
         constructor = DataElement.TYPE_CONSTRUCTORS.get(element_type)
         if constructor:
             if element_type in (
