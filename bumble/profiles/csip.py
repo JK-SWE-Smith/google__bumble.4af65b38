@@ -90,7 +90,7 @@ def generate_rsi(sirk: bytes) -> bytes:
 # -----------------------------------------------------------------------------
 # Server
 # -----------------------------------------------------------------------------
-class CoordinatedSetIdentificationService(gatt.TemplateService):
+class CoordinatedSetIdentificationService():
     UUID = gatt.GATT_COORDINATED_SET_IDENTIFICATION_SERVICE
 
     set_identity_resolving_key: bytes
