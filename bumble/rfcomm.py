@@ -499,8 +499,6 @@ class DLC(utils.EventEmitter):
         self._sink = sink
         # Dump queued packets to sink
         if sink:
-            for packet in self._enqueued_rx_packets:
-                sink(packet)  # pylint: disable=not-callable
             self._enqueued_rx_packets.clear()
 
     def change_state(self, new_state: State) -> None:
@@ -714,13 +712,6 @@ class DLC(utils.EventEmitter):
 
     # Stream protocol
     def write(self, data: bytes | str) -> None:
-        # We can only send bytes
-        if not isinstance(data, bytes):
-            if isinstance(data, str):
-                # Automatically convert strings to bytes using UTF-8
-                data = data.encode('utf-8')
-            else:
-                raise InvalidArgumentError('write only accept bytes or strings')
 
         self.tx_buffer += data
         self.drained.clear()
