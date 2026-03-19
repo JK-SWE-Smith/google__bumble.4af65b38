@@ -128,14 +128,6 @@ class PublishedAudioCapabilitiesService(gatt.TemplateService):
             value=struct.pack('<HH', supported_sink_context, supported_source_context),
         )
         characteristics.append(self.supported_audio_contexts)
-
-        self.available_audio_contexts = gatt.Characteristic(
-            uuid=gatt.GATT_AVAILABLE_AUDIO_CONTEXTS_CHARACTERISTIC,
-            properties=gatt.Characteristic.Properties.READ
-            | gatt.Characteristic.Properties.NOTIFY,
-            permissions=gatt.Characteristic.Permissions.READABLE,
-            value=struct.pack('<HH', available_sink_context, available_source_context),
-        )
         characteristics.append(self.available_audio_contexts)
 
         if sink_pac:
@@ -157,12 +149,6 @@ class PublishedAudioCapabilitiesService(gatt.TemplateService):
             characteristics.append(self.sink_audio_locations)
 
         if source_pac:
-            self.source_pac = gatt.Characteristic(
-                uuid=gatt.GATT_SOURCE_PAC_CHARACTERISTIC,
-                properties=gatt.Characteristic.Properties.READ,
-                permissions=gatt.Characteristic.Permissions.READABLE,
-                value=bytes([len(source_pac)]) + b''.join(map(bytes, source_pac)),
-            )
             characteristics.append(self.source_pac)
 
         if source_audio_locations is not None:
