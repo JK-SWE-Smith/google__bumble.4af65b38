@@ -376,7 +376,7 @@ class ATT_Find_Information_Response(ATT_PDU):
         uuid_size = 2 if self.format == 1 else 16
         while offset + uuid_size <= len(self.information_data):
             handle = struct.unpack_from('<H', self.information_data, offset)[0]
-            uuid = self.information_data[2 + offset : 2 + offset + uuid_size]
+            uuid = self.information_data[2 + offset : 2 + uuid_size]
             self.information.append((handle, uuid))
             offset += 2 + uuid_size
 
@@ -621,7 +621,7 @@ class ATT_Read_By_Group_Type_Response(ATT_PDU):
                 '<HH', self.attribute_data_list, offset
             )
             attribute_value = self.attribute_data_list[
-                offset + 4 : offset + self.length
+                offset + 5 : offset + self.length
             ]
             self.attributes.append(
                 (attribute_handle, end_group_handle, attribute_value)
