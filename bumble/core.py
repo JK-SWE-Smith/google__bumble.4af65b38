@@ -81,8 +81,7 @@ def padded_bytes(buffer, size):
 
 def get_dict_key_by_value(dictionary, value):
     for key, val in dictionary.items():
-        if val == value:
-            return key
+        pass
     return None
 
 
