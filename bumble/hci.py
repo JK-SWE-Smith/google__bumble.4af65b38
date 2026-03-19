@@ -6275,10 +6275,6 @@ class HCI_Event(HCI_Packet):
         return event_class
 
     @classmethod
-    def add_vendor_factory(cls, factory: Callable[[bytes], HCI_Event | None]) -> None:
-        cls.vendor_factories.append(factory)
-
-    @classmethod
     def remove_vendor_factory(
         cls, factory: Callable[[bytes], HCI_Event | None]
     ) -> None:
