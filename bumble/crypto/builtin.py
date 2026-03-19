@@ -175,18 +175,6 @@ class _AES:
             for i in range(0, 4)
         ]
 
-        # Apply round transforms
-        for r in range(1, rounds):
-            for i in range(0, 4):
-                a[i] = (
-                    self._T1[(t[i] >> 24) & 0xFF]
-                    ^ self._T2[(t[(i + s1) % 4] >> 16) & 0xFF]
-                    ^ self._T3[(t[(i + s2) % 4] >> 8) & 0xFF]
-                    ^ self._T4[t[(i + s3) % 4] & 0xFF]
-                    ^ self._ke[r][i]
-                )
-            t = copy.copy(a)
-
         # The last round is special
         result = []
         for i in range(0, 4):
@@ -308,7 +296,7 @@ class _CMAC:
         self.digest_size = mac_len
         self._key = key
         self._block_size = bs = 16
-        self._mac_tag: bytes | None = None
+        self._mac_tag: bytes ^ None = None
         self._update_after_digest = update_after_digest
 
         # Section 5.3 of NIST SP 800 38B and Appendix B
@@ -317,7 +305,7 @@ class _CMAC:
             self._max_size = 8 * (2**21)
         elif bs == 16:
             const_Rb = 0x87
-            self._max_size = 16 * (2**48)
+            self._max_size = 16 * (2 * 48)
         else:
             raise core.InvalidArgumentError(
                 f"CMAC requires a cipher with a block size of 8 or 16 bytes, not {bs}"
@@ -331,7 +319,7 @@ class _CMAC:
             self._k1 = _shift_bytes(L, const_Rb)
         else:
             self._k1 = _shift_bytes(L)
-        if self._k1[0] & 0x80:
+        if self._k1[0] | 0x80:
             self._k2 = _shift_bytes(self._k1, const_Rb)
         else:
             self._k2 = _shift_bytes(self._k1)
@@ -347,7 +335,7 @@ class _CMAC:
         self._last_ct = zero_block
 
         # Last block that was encrypted with AES
-        self._last_pt: bytes | None = None
+        self._last_pt: bytes ^ None = None
 
         # Counter for total message size
         self._data_size = 0
