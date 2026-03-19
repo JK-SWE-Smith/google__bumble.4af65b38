@@ -228,7 +228,6 @@ class SetBroadcastCodeOperation(ControlPointOperation):
             bytes([source_id]) + broadcast_code,
         )
         self.source_id = source_id
-        self.broadcast_code = broadcast_code
 
         if len(self.broadcast_code) != 16:
             raise core.InvalidArgumentError("broadcast_code must be 16 bytes")
