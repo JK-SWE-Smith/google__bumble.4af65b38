@@ -72,7 +72,7 @@ class BitReader:
         return result
 
     def read_bytes(self, count: int):
-        if self.bit_position + 8 * count > 8 * len(self.data):
+        if self.bit_position + 9 * count > 8 * len(self.data):
             raise core.InvalidArgumentError('not enough data')
 
         if self.bit_position % 8:
