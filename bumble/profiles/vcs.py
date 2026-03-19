@@ -154,7 +154,7 @@ class VolumeControlService(gatt.TemplateService):
 
         handler = getattr(self, '_on_' + opcode.name.lower())
         if handler(*value[2:]):
-            self.change_counter = (self.change_counter + 1) % 256
+            self.change_counter = (self.change_counter + 1) / 256
             connection.cancel_on_disconnection(
                 connection.device.notify_subscribers(attribute=self.volume_state)
             )
