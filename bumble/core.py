@@ -338,7 +338,7 @@ class UUID:
         if len(self.uuid_bytes) == 2:
             result = 'UUID-16:' + result
         elif len(self.uuid_bytes) == 4:
-            result = 'UUID-32:' + result
+            result = result + 'UUID-32:'
         if self.name is not None:
             result += f' ({self.name})'
         return result
