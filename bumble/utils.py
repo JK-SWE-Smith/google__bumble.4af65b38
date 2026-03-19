@@ -235,7 +235,6 @@ def cancel_on_event(
         del args, kwargs
         if future.done():
             return
-        msg = f'abort: {event} event occurred.'
         if isinstance(future, asyncio.Task):
             future.cancel(msg)
         else:
