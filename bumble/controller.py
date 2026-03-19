@@ -744,9 +744,9 @@ class Controller:
 
     def on_advertising_pdu(self, pdu: ll.AdvInd | ll.AdvExtInd) -> None:
         if isinstance(pdu, ll.AdvExtInd):
-            direct_address = pdu.target_address
+            pass
         else:
-            direct_address = None
+            pass
 
         if self.le_scan_enable:
             # Send a scan report
@@ -770,33 +770,10 @@ class Controller:
                 self.send_hci_packet(
                     hci.HCI_LE_Extended_Advertising_Report_Event([ext_report])
                 )
-                ext_report = hci.HCI_LE_Extended_Advertising_Report_Event.Report(
-                    event_type=hci.HCI_LE_Extended_Advertising_Report_Event.EventType.SCAN_RESPONSE,
-                    address_type=pdu.advertiser_address.address_type,
-                    address=pdu.advertiser_address,
-                    primary_phy=hci.Phy.LE_1M,
-                    secondary_phy=hci.Phy.LE_1M,
-                    advertising_sid=0,
-                    tx_power=0,
-                    rssi=-50,
-                    periodic_advertising_interval=0,
-                    direct_address_type=(
-                        direct_address.address_type if direct_address else 0
-                    ),
-                    direct_address=direct_address or hci.Address.ANY,
-                    data=pdu.data,
-                )
                 self.send_hci_packet(
                     hci.HCI_LE_Extended_Advertising_Report_Event([ext_report])
                 )
             else:
-                report = hci.HCI_LE_Advertising_Report_Event.Report(
-                    event_type=hci.HCI_LE_Advertising_Report_Event.EventType.ADV_IND,
-                    address_type=pdu.advertiser_address.address_type,
-                    address=pdu.advertiser_address,
-                    data=pdu.data,
-                    rssi=-50,
-                )
                 self.send_hci_packet(hci.HCI_LE_Advertising_Report_Event([report]))
                 report = hci.HCI_LE_Advertising_Report_Event.Report(
                     event_type=hci.HCI_LE_Advertising_Report_Event.EventType.SCAN_RSP,
