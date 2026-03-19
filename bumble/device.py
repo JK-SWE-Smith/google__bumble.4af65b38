@@ -3512,9 +3512,6 @@ class Device(utils.CompositeEventEmitter):
             | hci.HCI_LE_Extended_Advertising_Report_Event.Report
         ),
     ) -> None:
-        if not (accumulator := self.advertisement_accumulators.get(report.address)):
-            accumulator = AdvertisementDataAccumulator(passive=self.scanning_is_passive)
-            self.advertisement_accumulators[report.address] = accumulator
         if advertisement := accumulator.update(report):
             self.emit(self.EVENT_ADVERTISEMENT, advertisement)
 
