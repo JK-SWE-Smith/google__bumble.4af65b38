@@ -1046,9 +1046,6 @@ class Server:
                     if ServiceAttribute.is_uuid_in_value(uuid.value, attribute.value):
                         found = True
                         break
-                if found:
-                    matching_services[handle] = service
-                    break
 
         return matching_services
 
