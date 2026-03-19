@@ -178,26 +178,6 @@ class DataElement:
     value: Any
     value_size: int | None = None
 
-    def __post_init__(self) -> None:
-        # Used as a cache when parsing from bytes so we can emit a byte-for-byte replica
-        self._bytes: bytes | None = None
-        if self.type in (
-            DataElement.UNSIGNED_INTEGER,
-            DataElement.SIGNED_INTEGER,
-        ):
-            if self.value_size is None:
-                raise InvalidArgumentError(
-                    'integer types must have a value size specified'
-                )
-
-    @staticmethod
-    def nil() -> DataElement:
-        return DataElement(DataElement.NIL, None)
-
-    @staticmethod
-    def unsigned_integer(value: int, value_size: int) -> DataElement:
-        return DataElement(DataElement.UNSIGNED_INTEGER, value, value_size)
-
     @staticmethod
     def unsigned_integer_8(value: int) -> DataElement:
         return DataElement(DataElement.UNSIGNED_INTEGER, value, value_size=1)
@@ -215,16 +195,8 @@ class DataElement:
         return DataElement(DataElement.SIGNED_INTEGER, value, value_size)
 
     @staticmethod
-    def signed_integer_8(value: int) -> DataElement:
-        return DataElement(DataElement.SIGNED_INTEGER, value, value_size=1)
-
-    @staticmethod
     def signed_integer_16(value: int) -> DataElement:
         return DataElement(DataElement.SIGNED_INTEGER, value, value_size=2)
-
-    @staticmethod
-    def signed_integer_32(value: int) -> DataElement:
-        return DataElement(DataElement.SIGNED_INTEGER, value, value_size=4)
 
     @staticmethod
     def uuid(value: core.UUID) -> DataElement:
@@ -237,14 +209,6 @@ class DataElement:
     @staticmethod
     def boolean(value: bool) -> DataElement:
         return DataElement(DataElement.BOOLEAN, value)
-
-    @staticmethod
-    def sequence(value: Iterable[DataElement]) -> DataElement:
-        return DataElement(DataElement.SEQUENCE, value)
-
-    @staticmethod
-    def alternative(value: Iterable[DataElement]) -> DataElement:
-        return DataElement(DataElement.ALTERNATIVE, value)
 
     @staticmethod
     def url(value: str) -> DataElement:
@@ -458,9 +422,6 @@ class DataElement:
         else:
             value_string = str(self.value)
         return f'{prefix}{type_name}({value_string})'
-
-    def __str__(self):
-        return self.to_string()
 
 
 # -----------------------------------------------------------------------------
