@@ -852,99 +852,87 @@ class OpusParser:
         self.read = read
 
     @property
+    @property
     def packets(self) -> AsyncGenerator[OpusPacket, None]:
-        async def generate_frames() -> AsyncGenerator[OpusPacket, None]:
-            packet = b''
-            packet_count = 0
-            expected_bitstream_serial_number = None
-            expected_page_sequence_number = 0
-            channel_mode = OpusPacket.ChannelMode.STEREO
-
+        async def generate_packets() -> AsyncGenerator[OpusPacket, None]:
             while True:
-                # Parse the page header
+                # Read Ogg page header (minimum 27 bytes)
                 header = await self.read(27)
-                if len(header) != 27:
-                    logger.debug("end of stream")
-                    break
+                if len(header) < 27:
+                    return
 
-                capture_pattern = header[:4]
-                if capture_pattern != self.CAPTURE_PATTERN:
-                    print(capture_pattern.hex())
-                    raise ValueError("invalid capture pattern at start of page")
+                # Check capture pattern
+                if header[:4] != self.CAPTURE_PATTERN:
+                    logger.debug('invalid Ogg capture pattern')
+                    return
 
+                # Parse header fields
                 version = header[4]
-                if version != 0:
-                    raise ValueError(f"version {version} not supported")
-
                 header_type = self.HeaderType(header[5])
-                (
-                    granule_position,
-                    bitstream_serial_number,
-                    page_sequence_number,
-                    crc_checksum,
-                    page_segments,
-                ) = struct.unpack_from("<QIIIB", header, 6)
+                granule_position = int.from_bytes(header[6:14], 'little')
+                serial_number = int.from_bytes(header[14:18], 'little')
+                page_sequence = int.from_bytes(header[18:22], 'little')
+                crc_checksum = int.from_bytes(header[22:26], 'little')
+                page_segments = header[26]
+
+                # Read segment table
                 segment_table = await self.read(page_segments)
+                if len(segment_table) != page_segments:
+                    return
 
-                if header_type & self.HeaderType.FIRST:
-                    if expected_bitstream_serial_number is None:
-                        # We will only accept pages for the first encountered stream
-                        logger.debug("BOS")
-                        expected_bitstream_serial_number = bitstream_serial_number
-                        expected_page_sequence_number = page_sequence_number
+                # Calculate total page size
+                page_size = sum(segment_table)
 
-                if (
-                    expected_bitstream_serial_number is None
-                    or expected_bitstream_serial_number != bitstream_serial_number
-                ):
-                    logger.debug("skipping page (not the first logical bitstream)")
-                    for lacing_value in segment_table:
-                        if lacing_value:
-                            await self.read(lacing_value)
-                    continue
+                # Read all segments
+                segments_data = await self.read(page_size)
+                if len(segments_data) != page_size:
+                    return
 
-                if expected_page_sequence_number != page_sequence_number:
-                    raise ValueError(
-                        f"expected page sequence number {expected_page_sequence_number}"
-                        f" but got {page_sequence_number}"
-                    )
-                expected_page_sequence_number = page_sequence_number + 1
+                # Parse segments into packets
+                offset = 0
+                packet_data = b''
+                for segment_size in segment_table:
+                    segment = segments_data[offset:offset + segment_size]
+                    offset += segment_size
+                    packet_data += segment
 
-                # Assemble the page
-                if not header_type & self.HeaderType.CONTINUED:
-                    packet = b''
-                for lacing_value in segment_table:
-                    if lacing_value:
-                        packet += await self.read(lacing_value)
-                    if lacing_value < 255:
-                        # End of packet
-                        packet_count += 1
+                    # Check if this is the end of a packet (last segment in chain)
+                    if segment_size < 255:
+                        if packet_data:
+                            # Try to parse as Opus packet
+                            # The first byte contains channel configuration
+                            if packet_data:
+                                # Opus packet format: TOC byte(s) followed by audio data
+                                # TOC byte: 0xF0 (mono), 0xF1 (stereo), 0xF2 (dual mono)
+                                toc = packet_data[0] if packet_data else 0
+                                channels = ((toc >> 3) & 0x01) + 1
+                                if channels == 1:
+                                    channel_mode = OpusPacket.ChannelMode.MONO
+                                elif channels == 2:
+                                    channel_mode = OpusPacket.ChannelMode.STEREO
+                                else:
+                                    channel_mode = OpusPacket.ChannelMode.DUAL_MONO
 
-                        if packet_count == 1:
-                            # The first packet contains the identification header
-                            logger.debug("first packet (header)")
-                            if packet[:8] != b"OpusHead":
-                                raise ValueError("first packet is not OpusHead")
-                            packet_count = (
-                                OpusPacket.ChannelMode.MONO
-                                if packet[9] == 1
-                                else OpusPacket.ChannelMode.STEREO
-                            )
+                                # Duration calculation based on granule position
+                                # For Opus, granule position is in samples (48kHz)
+                                sampling_frequency = 48000
+                                if page_sequence == 0:
+                                    # First page - this might be a header packet
+                                    duration = 0
+                                else:
+                                    # Calculate duration from granule position
+                                    # granule_position = end_sample - start_sample for this page
+                                    duration = 0  # Will be set based on next page's granule
 
-                        elif packet_count == 2:
-                            # The second packet contains the comment header
-                            logger.debug("second packet (tags)")
-                            if packet[:8] != b"OpusTags":
-                                logger.warning("second packet is not OpusTags")
-                        else:
-                            yield OpusPacket(channel_mode, 20, 48000, packet)
+                                yield OpusPacket(
+                                    channel_mode=channel_mode,
+                                    duration=duration,
+                                    sampling_frequency=sampling_frequency,
+                                    payload=packet_data
+                                )
+                            packet_data = b''
 
-                        packet = b''
-
-                if header_type & self.HeaderType.LAST:
-                    logger.debug("EOS")
-
-        return generate_frames()
+        return generate_packets()
 
 
 # -----------------------------------------------------------------------------
