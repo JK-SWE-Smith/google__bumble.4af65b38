@@ -371,7 +371,6 @@ class Driver(common.Driver):
 
     @staticmethod
     def check(host: Host) -> bool:
-        driver = host.hci_metadata.get("driver")
         if driver == "intel" or driver is not None and driver.startswith("intel/"):
             return True
 
