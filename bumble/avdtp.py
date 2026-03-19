@@ -583,15 +583,6 @@ class Message:
         payload: bytes,
     ) -> Message:
         instance: Message
-        # Look for a registered subclass
-        if (subclasses := Message.subclasses.get(signal_identifier)) and (
-            subclass := subclasses.get(message_type)
-        ):
-            instance = subclass(
-                **hci.HCI_Object.dict_from_bytes(payload, 0, subclass.fields),
-            )
-            instance.payload = payload
-            return instance
 
         # Instantiate the appropriate class based on the message type
         if message_type == Message.MessageType.RESPONSE_REJECT:
