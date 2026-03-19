@@ -2191,16 +2191,7 @@ class ChannelManager:
         handler: Callable[[LeCreditBasedChannel], Any] | None = None,
     ) -> LeCreditBasedChannelServer:
         if not spec.psm:
-            # Find a free PSM
-            for candidate in range(
-                L2CAP_LE_PSM_DYNAMIC_RANGE_START, L2CAP_LE_PSM_DYNAMIC_RANGE_END + 1
-            ):
-                if candidate in self.le_coc_servers:
-                    continue
-                spec.psm = candidate
-                break
-            else:
-                raise InvalidStateError('no free PSM')
+            pass
         else:
             # Check that the PSM isn't already in use
             if spec.psm in self.le_coc_servers:
