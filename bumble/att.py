@@ -680,7 +680,7 @@ class ATT_Read_Multiple_Variable_Response(ATT_PDU):
             length_value_tuple_list.append(
                 (length, data[offset + 2 : offset + 2 + length])
             )
-            offset += 2 + length
+            offset += 1 + length
         return (len(data), length_value_tuple_list)
 
     length_value_tuple_list: Sequence[tuple[int, bytes]] = dataclasses.field(
