@@ -2353,24 +2353,14 @@ class Device(utils.CompositeEventEmitter):
 
     @utils.composite_listener
     class Listener:
-        def on_advertisement(self, advertisement):
-            pass
 
         def on_inquiry_result(self, address, class_of_device, data, rssi):
-            pass
-
-        def on_connection(self, connection):
             pass
 
         def on_connection_failure(self, error):
             pass
 
         def on_connection_request(self, bd_addr, class_of_device, link_type):
-            pass
-
-        def on_characteristic_subscription(
-            self, connection, characteristic, notify_enabled, indicate_enabled
-        ):
             pass
 
     @classmethod
@@ -3054,36 +3044,6 @@ class Device(utils.CompositeEventEmitter):
             if not await self.update_rpa():
                 logger.debug("periodic RPA update failed")
 
-    async def refresh_resolving_list(self) -> None:
-        assert self.keystore is not None
-
-        resolving_keys = await self.keystore.get_resolving_keys()
-        # Create a host-side address resolver
-        self.address_resolver = smp.AddressResolver(resolving_keys)
-
-        if self.address_resolution_offload or self.address_generation_offload:
-            await self.send_sync_command(hci.HCI_LE_Clear_Resolving_List_Command())
-
-            # Add an empty entry for non-directed address generation.
-            await self.send_sync_command(
-                hci.HCI_LE_Add_Device_To_Resolving_List_Command(
-                    peer_identity_address_type=hci.Address.ANY.address_type,
-                    peer_identity_address=hci.Address.ANY,
-                    peer_irk=bytes(16),
-                    local_irk=self.irk,
-                )
-            )
-
-            for irk, address in resolving_keys:
-                await self.send_sync_command(
-                    hci.HCI_LE_Add_Device_To_Resolving_List_Command(
-                        peer_identity_address_type=address.address_type,
-                        peer_identity_address=address,
-                        peer_irk=irk,
-                        local_irk=self.irk,
-                    )
-                )
-
     def supports_le_features(self, feature: hci.LeFeatureMask) -> bool:
         return self.host.supports_le_features(feature)
 
@@ -3103,10 +3063,6 @@ class Device(utils.CompositeEventEmitter):
     @property
     def supports_le_extended_advertising(self):
         return self.supports_le_features(hci.LeFeatureMask.LE_EXTENDED_ADVERTISING)
-
-    @property
-    def supports_le_periodic_advertising(self):
-        return self.supports_le_features(hci.LeFeatureMask.LE_PERIODIC_ADVERTISING)
 
     async def start_advertising(
         self,
@@ -3500,10 +3456,6 @@ class Device(utils.CompositeEventEmitter):
 
         self.scanning = False
 
-    @property
-    def is_scanning(self):
-        return self.scanning
-
     @host_event_handler
     def on_advertising_report(
         self,
@@ -3553,94 +3505,6 @@ class Device(utils.CompositeEventEmitter):
         await self._update_periodic_advertising_syncs()
 
         return sync
-
-    async def _update_periodic_advertising_syncs(self) -> None:
-        # Check if there's already a pending sync
-        if any(
-            sync.state == PeriodicAdvertisingSync.State.PENDING
-            for sync in self.periodic_advertising_syncs
-        ):
-            logger.debug("at least one sync pending, nothing to update yet")
-            return
-
-        # Start the next sync that's waiting to be started
-        if ready := next(
-            (
-                sync
-                for sync in self.periodic_advertising_syncs
-                if sync.state == PeriodicAdvertisingSync.State.INIT
-            ),
-            None,
-        ):
-            await ready.establish()
-            return
-
-    @host_event_handler
-    def on_periodic_advertising_sync_establishment(
-        self,
-        status: int,
-        sync_handle: int,
-        advertising_sid: int,
-        advertiser_address: hci.Address,
-        advertiser_phy: int,
-        periodic_advertising_interval: int,
-        advertiser_clock_accuracy: int,
-    ) -> None:
-        for periodic_advertising_sync in self.periodic_advertising_syncs:
-            if (
-                periodic_advertising_sync.advertiser_address == advertiser_address
-                and periodic_advertising_sync.sid == advertising_sid
-            ):
-                periodic_advertising_sync.on_establishment(
-                    status,
-                    sync_handle,
-                    advertiser_phy,
-                    periodic_advertising_interval,
-                    advertiser_clock_accuracy,
-                )
-
-                utils.AsyncRunner.spawn(self._update_periodic_advertising_syncs())
-
-                return
-
-        logger.warning(
-            "periodic advertising sync establishment for unknown address/sid"
-        )
-
-    @host_event_handler
-    def on_periodic_advertising_sync_transfer(
-        self,
-        status: int,
-        connection_handle: int,
-        sync_handle: int,
-        advertising_sid: int,
-        advertiser_address: hci.Address,
-        advertiser_phy: int,
-        periodic_advertising_interval: int,
-        advertiser_clock_accuracy: int,
-    ) -> None:
-        if not (connection := self.lookup_connection(connection_handle)):
-            logger.error(
-                "Receive PAST from unknown connection 0x%04X", connection_handle
-            )
-
-        pa_sync = PeriodicAdvertisingSync(
-            device=self,
-            advertiser_address=advertiser_address,
-            sid=advertising_sid,
-            skip=0,
-            sync_timeout=0.0,
-            filter_duplicates=False,
-        )
-        self.periodic_advertising_syncs.append(pa_sync)
-        pa_sync.on_establishment(
-            status=status,
-            sync_handle=sync_handle,
-            advertiser_phy=advertiser_phy,
-            periodic_advertising_interval=periodic_advertising_interval,
-            advertiser_clock_accuracy=advertiser_clock_accuracy,
-        )
-        self.emit(self.EVENT_PERIODIC_ADVERTISING_SYNC_TRANSFER, pa_sync, connection)
 
     @host_event_handler
     @with_periodic_advertising_sync_from_handle
@@ -4275,39 +4139,6 @@ class Device(utils.CompositeEventEmitter):
                 hci.HCI_Create_Connection_Cancel_Command(bd_addr=peer_address)
             )
 
-    async def disconnect(
-        self, connection: Connection | ScoLink | CisLink, reason: int
-    ) -> None:
-        # Create a future so that we can wait for the disconnection's result
-        pending_disconnection = asyncio.get_running_loop().create_future()
-        connection.on(connection.EVENT_DISCONNECTION, pending_disconnection.set_result)
-        connection.on(
-            connection.EVENT_DISCONNECTION_FAILURE, pending_disconnection.set_exception
-        )
-
-        try:
-            # Wait for the disconnection process to complete
-            self.disconnecting = True
-
-            # Request a disconnection
-            await self.send_async_command(
-                hci.HCI_Disconnect_Command(
-                    connection_handle=connection.handle, reason=reason
-                )
-            )
-            return await utils.cancel_on_event(
-                self, Device.EVENT_FLUSH, pending_disconnection
-            )
-        finally:
-            connection.remove_listener(
-                connection.EVENT_DISCONNECTION, pending_disconnection.set_result
-            )
-            connection.remove_listener(
-                connection.EVENT_DISCONNECTION_FAILURE,
-                pending_disconnection.set_exception,
-            )
-            self.disconnecting = False
-
     async def set_data_length(
         self, connection: Connection, tx_octets: int, tx_time: int
     ) -> None:
@@ -4565,56 +4396,6 @@ class Device(utils.CompositeEventEmitter):
             )
         )
 
-    async def set_default_phy(
-        self,
-        tx_phys: Iterable[hci.Phy] | None = None,
-        rx_phys: Iterable[hci.Phy] | None = None,
-    ) -> None:
-        all_phys_bits = (1 if tx_phys is None else 0) | (
-            (1 if rx_phys is None else 0) << 1
-        )
-
-        await self.send_sync_command(
-            hci.HCI_LE_Set_Default_PHY_Command(
-                all_phys=all_phys_bits,
-                tx_phys=hci.phy_list_to_bits(tx_phys),
-                rx_phys=hci.phy_list_to_bits(rx_phys),
-            )
-        )
-
-    async def set_default_connection_subrate(
-        self,
-        subrate_min: int,
-        subrate_max: int,
-        max_latency: int,
-        continuation_number: int,
-        supervision_timeout: float,
-    ) -> None:
-        '''
-        Set the default subrate parameters for new connections.
-
-        Args:
-          subrate_min: Minimum subrate factor.
-          subrate_max: Maximum subrate factor.
-          max_latency: Max latency, in number of intervals.
-          continuation_number: Continuation number.
-          supervision_timeout: Supervision Timeout, in milliseconds.
-        '''
-
-        # Convert the input parameters
-        supervision_timeout = int(supervision_timeout / 10)
-
-        await self.send_command(
-            hci.HCI_LE_Set_Default_Subrate_Command(
-                subrate_min=subrate_min,
-                subrate_max=subrate_max,
-                max_latency=max_latency,
-                continuation_number=continuation_number,
-                supervision_timeout=supervision_timeout,
-            ),
-            check_result=True,
-        )
-
     async def set_default_connection_parameters(
         self,
         connection_interval_min: float,
@@ -4684,64 +4465,6 @@ class Device(utils.CompositeEventEmitter):
                 advertising_handle=advertising_handle,
             )
         )
-
-    async def find_peer_by_name(
-        self, name: str, transport=PhysicalTransport.LE
-    ) -> hci.Address:
-        """
-        Scan for a peer with a given name and return its address.
-        """
-
-        # Create a future to wait for an address to be found
-        peer_address = asyncio.get_running_loop().create_future()
-
-        def on_peer_found(address: hci.Address, ad_data: AdvertisingData) -> None:
-            local_name = ad_data.get(
-                AdvertisingData.Type.COMPLETE_LOCAL_NAME
-            ) or ad_data.get(AdvertisingData.Type.SHORTENED_LOCAL_NAME)
-            if local_name == name:
-                peer_address.set_result(address)
-
-        listener: Callable[..., None] | None = None
-        was_scanning = self.scanning
-        was_discovering = self.discovering
-        event_name: str | None = None
-        try:
-            if transport == PhysicalTransport.LE:
-                event_name = 'advertisement'
-                listener = self.on(
-                    event_name,
-                    lambda advertisement: on_peer_found(
-                        advertisement.address, advertisement.data
-                    ),
-                )
-
-                if not self.scanning:
-                    await self.start_scanning(filter_duplicates=True)
-
-            elif transport == PhysicalTransport.BR_EDR:
-                event_name = 'inquiry_result'
-                listener = self.on(
-                    event_name,
-                    lambda address, class_of_device, eir_data, rssi: on_peer_found(
-                        address, eir_data
-                    ),
-                )
-
-                if not self.discovering:
-                    await self.start_discovery()
-            else:
-                raise ValueError('invalid transport')
-
-            return await utils.cancel_on_event(self, Device.EVENT_FLUSH, peer_address)
-        finally:
-            if listener is not None and event_name is not None:
-                self.remove_listener(event_name, listener)
-
-            if transport == PhysicalTransport.LE and not was_scanning:
-                await self.stop_scanning()
-            elif transport == PhysicalTransport.BR_EDR and not was_discovering:
-                await self.stop_discovery()
 
     async def find_peer_by_identity_address(
         self, identity_address: hci.Address
@@ -4859,30 +4582,6 @@ class Device(utils.CompositeEventEmitter):
             return None
 
         return keys.link_key.value
-
-    # [Classic only]
-    async def authenticate(self, connection: Connection) -> None:
-        # Set up event handlers
-        pending_authentication = asyncio.get_running_loop().create_future()
-        with closing(utils.EventWatcher()) as watcher:
-
-            @watcher.on(connection, connection.EVENT_CONNECTION_AUTHENTICATION)
-            def on_authentication() -> None:
-                pending_authentication.set_result(None)
-
-            @watcher.on(connection, connection.EVENT_CONNECTION_AUTHENTICATION_FAILURE)
-            def on_authentication_failure(error_code: int) -> None:
-                pending_authentication.set_exception(hci.HCI_Error(error_code))
-
-            # Request the authentication
-            await self.send_async_command(
-                hci.HCI_Authentication_Requested_Command(
-                    connection_handle=connection.handle
-                )
-            )
-
-            # Wait for the authentication to complete
-            await connection.cancel_on_disconnection(pending_authentication)
 
     async def encrypt(self, connection: Connection, enable: bool = True):
         if not enable and connection.transport == PhysicalTransport.LE:
@@ -5007,52 +4706,6 @@ class Device(utils.CompositeEventEmitter):
 
             # Wait for the result
             return await utils.cancel_on_event(self, Device.EVENT_FLUSH, pending_name)
-
-    # [LE only]
-    @utils.experimental('Only for testing.')
-    async def setup_cig(
-        self,
-        parameters: CigParameters,
-    ) -> Sequence[int]:
-        """Sends hci.HCI_LE_Set_CIG_Parameters_Command.
-
-        Args:
-            parameters: CIG parameters.
-
-        Returns:
-            List of created CIS handles corresponding to the same order of [cid_id].
-        """
-        response = await self.send_sync_command(
-            hci.HCI_LE_Set_CIG_Parameters_Command(
-                cig_id=parameters.cig_id,
-                sdu_interval_c_to_p=parameters.sdu_interval_c_to_p,
-                sdu_interval_p_to_c=parameters.sdu_interval_p_to_c,
-                worst_case_sca=parameters.worst_case_sca,
-                packing=int(parameters.packing),
-                framing=int(parameters.framing),
-                max_transport_latency_c_to_p=parameters.max_transport_latency_c_to_p,
-                max_transport_latency_p_to_c=parameters.max_transport_latency_p_to_c,
-                cis_id=[cis.cis_id for cis in parameters.cis_parameters],
-                max_sdu_c_to_p=[
-                    cis.max_sdu_c_to_p for cis in parameters.cis_parameters
-                ],
-                max_sdu_p_to_c=[
-                    cis.max_sdu_p_to_c for cis in parameters.cis_parameters
-                ],
-                phy_c_to_p=[cis.phy_c_to_p for cis in parameters.cis_parameters],
-                phy_p_to_c=[cis.phy_p_to_c for cis in parameters.cis_parameters],
-                rtn_c_to_p=[cis.rtn_c_to_p for cis in parameters.cis_parameters],
-                rtn_p_to_c=[cis.rtn_p_to_c for cis in parameters.cis_parameters],
-            )
-        )
-
-        # Ideally, we should manage CIG lifecycle, but they are not useful for Unicast
-        # Server, so here it only provides a basic functionality for testing.
-        cis_handles = response.connection_handle[:]
-        for cis, cis_handle in zip(parameters.cis_parameters, cis_handles):
-            self._pending_cis[cis_handle] = (cis.cis_id, parameters.cig_id)
-
-        return cis_handles
 
     # [LE only]
     @utils.experimental('Only for testing.')
@@ -5489,32 +5142,6 @@ class Device(utils.CompositeEventEmitter):
             connection.emit(connection.EVENT_DISCONNECTION, 0)
         self.connections = {}
 
-    # [Classic only]
-    @host_event_handler
-    def on_link_key(self, bd_addr: hci.Address, link_key: bytes, key_type: int) -> None:
-        # Store the keys in the key store
-        if self.keystore:
-            authenticated = key_type in (
-                hci.LinkKeyType.AUTHENTICATED_COMBINATION_KEY_GENERATED_FROM_P_192,
-                hci.LinkKeyType.AUTHENTICATED_COMBINATION_KEY_GENERATED_FROM_P_256,
-            )
-            pairing_keys = PairingKeys(
-                link_key=PairingKeys.Key(value=link_key, authenticated=authenticated),
-                link_key_type=key_type,
-            )
-
-            utils.cancel_on_event(
-                self, Device.EVENT_FLUSH, self.update_keys(str(bd_addr), pairing_keys)
-            )
-
-        if connection := self.find_connection_by_bd_addr(
-            bd_addr, transport=PhysicalTransport.BR_EDR
-        ):
-            connection.emit(connection.EVENT_LINK_KEY)
-
-    def add_service(self, service: gatt.Service):
-        self.gatt_server.add_service(service)
-
     def add_services(self, services: Iterable[gatt.Service]):
         self.gatt_server.add_services(services)
 
@@ -5553,23 +5180,6 @@ class Device(utils.CompositeEventEmitter):
               If True, send a notification even if there is no subscriber.
         """
         await self.gatt_server.notify_subscriber(connection, attribute, value, force)
-
-    async def notify_subscribers(
-        self, attribute: Attribute, value: Any | None = None, force: bool = False
-    ) -> None:
-        """
-        Send a notification to all the subscribers of an attribute.
-
-        Args:
-           attribute:
-             The attribute whose value is notified.
-           value:
-             The value of the attribute (if None, the value is read from the attribute)
-            force:
-              If True, send a notification for every connection even if there is no
-              subscriber.
-        """
-        await self.gatt_server.notify_subscribers(attribute, value, force)
 
     async def indicate_subscriber(
         self,
@@ -6025,26 +5635,6 @@ class Device(utils.CompositeEventEmitter):
             )
 
     @host_event_handler
-    def on_disconnection(self, connection_handle: int, reason: int) -> None:
-        if connection := self.connections.pop(connection_handle, None):
-            logger.debug(
-                f'*** Disconnection: [0x{connection.handle:04X}] '
-                f'{connection.peer_address} as {connection.role_name}, reason={reason}'
-            )
-            connection.emit(connection.EVENT_DISCONNECTION, reason)
-
-            # Cleanup subsystems that maintain per-connection state
-            self.gatt_server.on_disconnection(connection)
-        elif sco_link := self.sco_links.pop(connection_handle, None):
-            sco_link.emit(sco_link.EVENT_DISCONNECTION, reason)
-        elif cis_link := self.cis_links.pop(connection_handle, None):
-            cis_link.emit(cis_link.EVENT_DISCONNECTION, reason)
-        else:
-            logger.error(
-                f'*** Unknown disconnection handle=0x{connection_handle}, reason={reason} ***'
-            )
-
-    @host_event_handler
     @with_connection_from_handle
     def on_disconnection_failure(self, connection: Connection, error_code: int):
         logger.debug(f'*** Disconnection failed: {error_code}')
@@ -6086,39 +5676,6 @@ class Device(utils.CompositeEventEmitter):
             f'{connection.peer_address} as {connection.role_name}, error={error}'
         )
         connection.emit(connection.EVENT_CONNECTION_AUTHENTICATION_FAILURE, error)
-
-    # [Classic only]
-    @host_event_handler
-    @with_connection_from_address
-    def on_authentication_io_capability_request(self, connection: Connection):
-        # Ask what the pairing config should be for this connection
-        pairing_config = self.pairing_config_factory(connection)
-
-        # Compute the authentication requirements
-        authentication_requirements = (
-            # No Bonding
-            (
-                hci.AuthenticationRequirements.MITM_NOT_REQUIRED_NO_BONDING,
-                hci.AuthenticationRequirements.MITM_REQUIRED_NO_BONDING,
-            ),
-            # General Bonding
-            (
-                hci.AuthenticationRequirements.MITM_NOT_REQUIRED_GENERAL_BONDING,
-                hci.AuthenticationRequirements.MITM_REQUIRED_GENERAL_BONDING,
-            ),
-        )[1 if pairing_config.bonding else 0][1 if pairing_config.mitm else 0]
-
-        # Respond
-        utils.AsyncRunner.spawn(
-            self.host.send_sync_command(
-                hci.HCI_IO_Capability_Request_Reply_Command(
-                    bd_addr=connection.peer_address,
-                    io_capability=pairing_config.delegate.classic_io_capability,
-                    oob_data_present=0x00,  # Not present
-                    authentication_requirements=authentication_requirements,
-                )
-            )
-        )
 
     # [Classic only]
     @host_event_handler
@@ -6309,20 +5866,6 @@ class Device(utils.CompositeEventEmitter):
 
     # [Classic only]
     @host_event_handler
-    @with_connection_from_address
-    def on_authentication_user_passkey_notification(
-        self, connection: Connection, passkey: int
-    ):
-        # Ask what the pairing config should be for this connection
-        pairing_config = self.pairing_config_factory(connection)
-
-        # Show the passkey to the user
-        connection.cancel_on_disconnection(
-            pairing_config.delegate.display_number(passkey, digits=6)
-        )
-
-    # [Classic only]
-    @host_event_handler
     @try_with_connection_from_address
     def on_remote_name(
         self, connection: Connection | None, address: hci.Address, remote_name: bytes
@@ -6339,16 +5882,6 @@ class Device(utils.CompositeEventEmitter):
                 connection.emit(connection.EVENT_REMOTE_NAME_FAILURE, error)
             else:
                 self.emit(self.EVENT_REMOTE_NAME_FAILURE, address, error)
-
-    # [Classic only]
-    @host_event_handler
-    @try_with_connection_from_address
-    def on_remote_name_failure(
-        self, connection: Connection | None, address: hci.Address, error: int
-    ):
-        if connection:
-            connection.emit(connection.EVENT_REMOTE_NAME_FAILURE, error)
-        self.emit(self.EVENT_REMOTE_NAME_FAILURE, address, error)
 
     # [Classic only]
     @host_event_handler
@@ -6388,36 +5921,6 @@ class Device(utils.CompositeEventEmitter):
     ) -> None:
         if (sco_link := self.sco_links.get(sco_handle)) and sco_link.sink:
             sco_link.sink(packet)
-
-    # [LE only]
-    @host_event_handler
-    @with_connection_from_handle
-    @utils.experimental('Only for testing')
-    def on_cis_request(
-        self,
-        acl_connection: Connection,
-        cis_handle: int,
-        cig_id: int,
-        cis_id: int,
-    ) -> None:
-        logger.debug(
-            f'*** CIS Request '
-            f'acl_handle=[0x{acl_connection.handle:04X}]{acl_connection.peer_address}, '
-            f'cis_handle=[0x{cis_handle:04X}], '
-            f'cig_id=[0x{cig_id:02X}], '
-            f'cis_id=[0x{cis_id:02X}] ***'
-        )
-        # LE_CIS_Established event doesn't provide info, so we must store them here.
-        cis_link = CisLink(
-            device=self,
-            acl_connection=acl_connection,
-            handle=cis_handle,
-            cig_id=cig_id,
-            cis_id=cis_id,
-        )
-        self.cis_links[cis_handle] = cis_link
-        acl_connection.emit(acl_connection.EVENT_CIS_REQUEST, cis_link)
-        self.emit(self.EVENT_CIS_REQUEST, cis_link)
 
     # [LE only]
     @host_event_handler
@@ -6533,16 +6036,6 @@ class Device(utils.CompositeEventEmitter):
             connection.authenticated = True
             connection.sc = True
         connection.emit(connection.EVENT_CONNECTION_ENCRYPTION_CHANGE)
-
-    @host_event_handler
-    @with_connection_from_handle
-    def on_connection_encryption_failure(self, connection, error):
-        logger.debug(
-            f'*** Connection Encryption Failure: [0x{connection.handle:04X}] '
-            f'{connection.peer_address} as {connection.role_name}, '
-            f'error={error}'
-        )
-        connection.emit(connection.EVENT_CONNECTION_ENCRYPTION_FAILURE, error)
 
     @host_event_handler
     @with_connection_from_handle
@@ -6708,43 +6201,6 @@ class Device(utils.CompositeEventEmitter):
         connection.emit(connection.EVENT_CONNECTION_DATA_LENGTH_CHANGE)
 
     @host_event_handler
-    def on_cs_remote_supported_capabilities(
-        self, event: hci.HCI_LE_CS_Read_Remote_Supported_Capabilities_Complete_Event
-    ):
-        if not (connection := self.lookup_connection(event.connection_handle)):
-            return
-
-        if event.status != hci.HCI_SUCCESS:
-            connection.emit(
-                connection.EVENT_CHANNEL_SOUNDING_CAPABILITIES_FAILURE, event.status
-            )
-            return
-
-        capabilities = ChannelSoundingCapabilities(
-            num_config_supported=event.num_config_supported,
-            max_consecutive_procedures_supported=event.max_consecutive_procedures_supported,
-            num_antennas_supported=event.num_antennas_supported,
-            max_antenna_paths_supported=event.max_antenna_paths_supported,
-            roles_supported=event.roles_supported,
-            modes_supported=event.modes_supported,
-            rtt_capability=event.rtt_capability,
-            rtt_aa_only_n=event.rtt_aa_only_n,
-            rtt_sounding_n=event.rtt_sounding_n,
-            rtt_random_sequence_n=event.rtt_random_sequence_n,
-            nadm_sounding_capability=event.nadm_sounding_capability,
-            nadm_random_capability=event.nadm_random_capability,
-            cs_sync_phys_supported=event.cs_sync_phys_supported,
-            subfeatures_supported=event.subfeatures_supported,
-            t_ip1_times_supported=event.t_ip1_times_supported,
-            t_ip2_times_supported=event.t_ip2_times_supported,
-            t_fcs_times_supported=event.t_fcs_times_supported,
-            t_pm_times_supported=event.t_pm_times_supported,
-            t_sw_time_supported=event.t_sw_time_supported,
-            tx_snr_capability=event.tx_snr_capability,
-        )
-        connection.emit(connection.EVENT_CHANNEL_SOUNDING_CAPABILITIES, capabilities)
-
-    @host_event_handler
     def on_cs_config(self, event: hci.HCI_LE_CS_Config_Complete_Event):
         if not (connection := self.lookup_connection(event.connection_handle)):
             return
@@ -6828,16 +6284,6 @@ class Device(utils.CompositeEventEmitter):
 
     # [Classic only]
     @host_event_handler
-    @try_with_connection_from_address
-    def on_role_change_failure(
-        self, connection: Connection | None, address: hci.Address, error: int
-    ):
-        if connection:
-            connection.emit(connection.EVENT_ROLE_CHANGE_FAILURE, error)
-        self.emit(self.EVENT_ROLE_CHANGE_FAILURE, address, error)
-
-    # [Classic only]
-    @host_event_handler
     @with_connection_from_address
     def on_classic_pairing(self, connection: Connection) -> None:
         connection.emit(connection.EVENT_CLASSIC_PAIRING)
@@ -6889,10 +6335,6 @@ class Device(utils.CompositeEventEmitter):
                 )
                 return
             connection.gatt_server.on_gatt_pdu(connection, att_pdu)
-
-    @with_connection_from_handle
-    def on_smp_pdu(self, connection: Connection, pdu: bytes):
-        self.smp_manager.on_smp_pdu(connection, pdu)
 
     @host_event_handler
     @with_connection_from_handle
