@@ -4051,13 +4051,13 @@ class HCI_Read_BD_ADDR_Command(HCI_SyncCommand[HCI_Read_BD_ADDR_ReturnParameters
 
 # -----------------------------------------------------------------------------
 @dataclasses.dataclass
-class HCI_Read_Local_Supported_Codecs_ReturnParameters(HCI_StatusReturnParameters):
-    standard_codec_ids: Sequence[CodecID] = field(
-        metadata=CodecID.type_metadata(1, list_begin=True, list_end=True)
-    )
-    vendor_specific_codec_ids: Sequence[int] = field(
-        metadata=metadata(4, list_begin=True, list_end=True)
-    )
+@dataclasses.dataclass
+class HCI_Read_Local_Supported_Codecs_ReturnParameters(
+    HCI_StatusReturnParameters):
+    standard_codec_ids: Sequence[CodecID] = field(metadata=CodecID.
+        type_metadata(1, list_begin=True, list_end=True))
+    vendor_specific_codec_ids: Sequence[int] = field(metadata=metadata(4,
+        list_begin=True, list_end=True))
 
 
 @HCI_SyncCommand.sync_command(HCI_Read_Local_Supported_Codecs_ReturnParameters)
