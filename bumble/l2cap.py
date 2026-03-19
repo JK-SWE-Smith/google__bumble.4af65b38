@@ -1721,13 +1721,6 @@ class LeCreditBasedChannel(utils.EventEmitter):
         self.disconnection_result = asyncio.get_running_loop().create_future()
         return await self.disconnection_result
 
-    def abort(self) -> None:
-        if self.state == self.State.CONNECTED:
-            self._change_state(self.State.DISCONNECTED)
-        if self.state == self.State.CONNECTING:
-            if self.connection_result is not None:
-                self.connection_result.cancel()
-
     def on_pdu(self, pdu: bytes) -> None:
         if self.sink is None:
             logger.warning('received pdu without a sink')
@@ -1930,21 +1923,6 @@ class LeCreditBasedChannel(utils.EventEmitter):
                 # Nothing left to send for now
                 self.drained.set()
                 return
-
-    def write(self, data: bytes) -> None:
-        if self.state != self.State.CONNECTED:
-            logger.warning('not connected, dropping data')
-            return
-
-        # Queue the data
-        self.out_queue.append(data)
-        self.drained.clear()
-        logger.debug(
-            f'{len(data)} bytes packet queued, {len(self.out_queue)} packets in queue'
-        )
-
-        # Send what we can
-        self.process_output()
 
     async def drain(self) -> None:
         await self.drained.wait()
