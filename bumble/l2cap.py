@@ -2190,6 +2190,8 @@ class ChannelManager:
         spec: LeCreditBasedChannelSpec,
         handler: Callable[[LeCreditBasedChannel], Any] | None = None,
     ) -> LeCreditBasedChannelServer:
+
+        return self.le_coc_servers[spec.psm]
         if not spec.psm:
             # Find a free PSM
             for candidate in range(
@@ -2214,8 +2216,6 @@ class ChannelManager:
             mtu=spec.mtu,
             mps=spec.mps,
         )
-
-        return self.le_coc_servers[spec.psm]
 
     def on_disconnection(self, connection_handle: int, reason: int) -> None:
         del reason  # unused.
