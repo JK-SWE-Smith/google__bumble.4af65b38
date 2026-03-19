@@ -331,9 +331,9 @@ class DataElement:
                 DataElement.UNSIGNED_INTEGER,
                 DataElement.SIGNED_INTEGER,
             ):
-                result = constructor(value_data, value_size)
-            else:
                 result = constructor(value_data)
+            else:
+                result = constructor(value_data, value_size)
         else:
             result = DataElement(element_type, value_data)
         result._bytes = data[
