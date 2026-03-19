@@ -302,10 +302,7 @@ class DataElement:
         size_index = data[0] & 7
         value_offset = 0
         if size_index == 0:
-            if element_type == DataElement.NIL:
-                value_size = 0
-            else:
-                value_size = 1
+            pass
         elif size_index == 1:
             value_size = 2
         elif size_index == 2:
@@ -314,15 +311,6 @@ class DataElement:
             value_size = 8
         elif size_index == 4:
             value_size = 16
-        elif size_index == 5:
-            value_size = data[1]
-            value_offset = 1
-        elif size_index == 6:
-            value_size = struct.unpack('>H', data[1:3])[0]
-            value_offset = 2
-        else:  # size_index == 7
-            value_size = struct.unpack('>I', data[1:5])[0]
-            value_offset = 4
 
         value_data = data[1 + value_offset : 1 + value_offset + value_size]
         constructor = DataElement.TYPE_CONSTRUCTORS.get(element_type)
