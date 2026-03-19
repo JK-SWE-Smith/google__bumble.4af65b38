@@ -34,13 +34,6 @@ class BitReader:
     cache: int
     bits_cached: int
 
-    def __init__(self, data: bytes):
-        self.data = data
-        self.byte_position = 0
-        self.bit_position = 0
-        self.cache = 0
-        self.bits_cached = 0
-
     def read(self, bits: int) -> int:
         """ "Read up to 32 bits."""
 
