@@ -2410,180 +2410,134 @@ class Device(utils.CompositeEventEmitter):
         config = DeviceConfiguration.from_file(filename)
         return cls.from_config_with_hci(config, hci_source, hci_sink)
 
-    def __init__(
-        self,
-        name: str | None = None,
-        address: hci.Address | None = None,
-        config: DeviceConfiguration | None = None,
-        host: Host | None = None,
-    ) -> None:
-        super().__init__()
+    def __init__(self, name: (str | None)=None, address: (hci.Address | None)=
+            None, config: (DeviceConfiguration | None)=None, host: (Host | None)=None
+            ) ->None:
+            """Initialize a Device instance."""
+            super().__init__()
 
-        # Use the initial config or a default
-        config = config or DeviceConfiguration()
-        self.config = config
+            # Use the provided config or create a default one
+            if config is None:
+                self.config = DeviceConfiguration()
+            else:
+                self.config = config
 
-        self._host = None
-        self.powered_on = False
-        self.auto_restart_inquiry = True
-        self.command_timeout = 10.0  # seconds
-        self.gatt_server = gatt_server.Server(self)
-        self.sdp_server = sdp.Server(self)
-        self.l2cap_channel_manager = l2cap.ChannelManager(
-            config.l2cap_extended_features
-        )
-        self.advertisement_accumulators = {}  # Accumulators, by address
-        self.periodic_advertising_syncs = []
-        self.scanning = False
-        self.scanning_is_passive = False
-        self.discovering = False
-        self.le_connecting = False
-        self.disconnecting = False
-        self.connections = {}  # Connections, by connection handle
-        self.pending_connections = (
-            {}
-        )  # Pending connections, by BD address (BR/EDR only)
-        self.sco_links = {}  # ScoLinks, by connection handle (BR/EDR only)
-        self.cis_links = {}  # CisLinks, by connection handle (LE only)
-        self._pending_cis = {}  # (CIS_ID, CIG_ID), by CIS_handle
-        self.bigs = {}
-        self.bis_links = {}
-        self.big_syncs = {}
-        self.classic_enabled = False
-        self.inquiry_response = None
-        self.address_resolver = None
-        self.classic_pending_accepts = {
-            hci.Address.ANY: []
-        }  # Futures, by BD address OR [Futures] for hci.Address.ANY
+            # Override config with provided name/address if specified
+            if name is not None:
+                self.config.name = name
+            if address is not None:
+                self.config.address = address
 
-        self._cis_lock = asyncio.Lock()
+            # Initialize addresses
+            self.random_address = hci.Address.ANY_RANDOM
+            self.public_address = hci.Address.ANY
+            self.static_address = hci.Address.ANY_RANDOM
 
-        # Own address type cache
-        self.connect_own_address_type = None
+            # Set up name and class of device from config
+            self.name = self.config.name
+            self.class_of_device = self.config.class_of_device
 
-        self.name = config.name
-        self.public_address = hci.Address.ANY
-        self.random_address = config.address
-        self.static_address = config.address
-        self.class_of_device = config.class_of_device
-        self.keystore = None
-        self.irk = config.irk
-        self.le_enabled = config.le_enabled
-        self.le_simultaneous_enabled = config.le_simultaneous_enabled
-        self.le_privacy_enabled = config.le_privacy_enabled
-        self.le_rpa_timeout = config.le_rpa_timeout
-        self.le_rpa_periodic_update_task: asyncio.Task | None = None
-        self.le_subrate_enabled = config.le_subrate_enabled
-        self.le_shorter_connection_intervals_enabled = (
-            config.le_shorter_connection_intervals_enabled
-        )
-        self.classic_enabled = config.classic_enabled
-        self.cis_enabled = config.cis_enabled
-        self.classic_sc_enabled = config.classic_sc_enabled
-        self.classic_ssp_enabled = config.classic_ssp_enabled
-        self.classic_smp_enabled = config.classic_smp_enabled
-        self.classic_interlaced_scan_enabled = config.classic_interlaced_scan_enabled
-        self.discoverable = config.discoverable
-        self.connectable = config.connectable
-        self.classic_accept_any = config.classic_accept_any
-        self.address_resolution_offload = config.address_resolution_offload
-        self.address_generation_offload = config.address_generation_offload
+            # Advertising data
+            self.advertising_data = self.config.advertising_data
+            self.scan_response_data = self.config.scan_response_data
 
-        # Extended advertising.
-        self.extended_advertising_sets: dict[int, AdvertisingSet] = {}
-        self.connecting_extended_advertising_sets: dict[int, AdvertisingSet] = {}
+            # Enable/disable LE and Classic based on config
+            self.le_enabled = self.config.le_enabled
+            self.classic_enabled = self.config.classic_enabled
+            self.le_simultaneous_enabled = self.config.le_simultaneous_enabled
+            self.le_privacy_enabled = self.config.le_privacy_enabled
+            self.le_rpa_timeout = self.config.le_rpa_timeout
+            self.le_subrate_enabled = self.config.le_subrate_enabled
+            self.le_shorter_connection_intervals_enabled = (
+                self.config.le_shorter_connection_intervals_enabled
+            )
+            self.classic_sc_enabled = self.config.classic_sc_enabled
+            self.classic_ssp_enabled = self.config.classic_ssp_enabled
+            self.classic_smp_enabled = self.config.classic_smp_enabled
+            self.classic_accept_any = self.config.classic_accept_any
+            self.classic_interlaced_scan_enabled = (
+                self.config.classic_interlaced_scan_enabled
+            )
+            self.connectable = self.config.connectable
+            self.discoverable = self.config.discoverable
 
-        # Legacy advertising.
-        # The advertising and scan response data, as well as the advertising interval
-        # values are stored as properties of this object for convenience so that they
-        # can be initialized from a config object, and for backward compatibility for
-        # client code that may set those values directly before calling
-        # start_advertising().
-        self.legacy_advertising_set: AdvertisingSet | None = None
-        self.legacy_advertiser: LegacyAdvertiser | None = None
-        self.advertising_data = config.advertising_data
-        self.scan_response_data = config.scan_response_data
-        self.advertising_interval_min = config.advertising_interval_min
-        self.advertising_interval_max = config.advertising_interval_max
+            # Connection tracking
+            self.connections: dict[int, Connection] = {}
+            self.pending_connections = {}
+            self.classic_pending_accepts = {
+                hci.Address.ANY: []
+            }
 
-        for service in config.gatt_services:
-            characteristics = []
-            for characteristic in service.get("characteristics", []):
-                descriptors = []
-                for descriptor in characteristic.get("descriptors", []):
-                    # Leave this check until 5/25/2023
-                    if descriptor.get("permission", False):
-                        raise Exception(
-                            "Error parsing Device Config's GATT Services. "
-                            "The key 'permission' must be renamed to 'permissions'"
-                        )
-                    new_descriptor = Descriptor(
-                        attribute_type=descriptor["descriptor_type"],
-                        permissions=descriptor["permissions"],
-                    )
-                    descriptors.append(new_descriptor)
-                new_characteristic: Characteristic[bytes] = Characteristic(
-                    uuid=characteristic["uuid"],
-                    properties=Characteristic.Properties.from_string(
-                        characteristic["properties"]
-                    ),
-                    permissions=characteristic["permissions"],
-                    descriptors=descriptors,
-                )
-                characteristics.append(new_characteristic)
-            new_service = Service(uuid=service["uuid"], characteristics=characteristics)
-            self.gatt_server.add_service(new_service)
+            # Advertising
+            self.advertisement_accumulators: dict[
+                hci.Address, AdvertisementDataAccumulator
+            ] = {}
+            self.legacy_advertiser: LegacyAdvertiser | None = None
+            self.legacy_advertising_set: AdvertisingSet | None = None
+            self.extended_advertising_sets: dict[int, AdvertisingSet] = {}
+            self.connecting_extended_advertising_sets: dict[int, AdvertisingSet] = {}
 
-        # If a name is passed, override the name from the config
-        if name:
-            self.name = name
+            # Scanning
+            self.scanning = False
+            self.scanning_is_passive = False
+            self.discovering = False
+            self.auto_restart_inquiry = True
 
-        # If an address is passed, override the address from the config
-        if address:
-            if isinstance(address, str):
-                address = hci.Address(address)
-            self.random_address = address
-            self.static_address = address
+            # LE connecting
+            self.le_connecting = False
+            self.connect_own_address_type: hci.OwnAddressType | None = None
+            self.disconnecting = False
 
-        # Setup SMP
-        self.smp_manager = smp.Manager(
-            self,
-            pairing_config_factory=lambda connection: pairing.PairingConfig(
-                identity_address_type=(
-                    pairing.PairingConfig.AddressType(self.config.identity_address_type)
-                    if self.config.identity_address_type
-                    else None
-                ),
-                delegate=pairing.PairingDelegate(
-                    io_capability=pairing.PairingDelegate.IoCapability(
-                        self.config.io_capability
-                    )
-                ),
-            ),
-        )
+            # Periodic advertising sync
+            self.periodic_advertising_syncs: list[PeriodicAdvertisingSync] = []
 
-        self.l2cap_channel_manager.register_fixed_channel(smp.SMP_CID, self.on_smp_pdu)
+            # SCO links
+            self.sco_links: dict[int, ScoLink] = {}
 
-        # Register the SDP server with the L2CAP Channel Manager
-        self.sdp_server.register(self.l2cap_channel_manager)
+            # CIS links
+            self.cis_links: dict[int, CisLink] = {}
+            self._pending_cis: dict[int, tuple[int, int]] = {}
+            self._cis_lock = asyncio.Lock()
 
-        self.add_default_services(
-            add_gap_service=config.gap_service_enabled,
-            add_gatt_service=config.gatt_service_enabled,
-        )
-        self.l2cap_channel_manager.register_fixed_channel(att.ATT_CID, self.on_gatt_pdu)
+            # BIG and BIS
+            self.bigs: dict[int, Big] = {}
+            self.bis_links: dict[int, BisLink] = {}
+            self.big_syncs: dict[int, BigSync] = {}
 
-        if self.config.eatt_enabled:
-            self.gatt_server.register_eatt()
+            # GATT server
+            self.gatt_server = gatt_server.Server()
+            self.gatt_service = None
 
-        # Forward some events
-        utils.setup_event_forwarding(
-            self.gatt_server, self, 'characteristic_subscription'
-        )
+            # SMP manager
+            from bumble.smp import Manager as SmpManager
+            self.smp_manager = SmpManager(self)
 
-        # Set the initial host
-        if host:
-            self.host = host
+            # L2CAP channel manager
+            from bumble.l2cap import ChannelManager
+            self.l2cap_channel_manager = ChannelManager(self)
+
+            # SDP server
+            self.sdp_server = sdp.Server(self)
+
+            # Keystore
+            self.keystore = None  # Will be created in power_on() if needed
+
+            # Address resolver
+            self.address_resolver: smp.AddressResolver | None = None
+
+            # Command timeout
+            self.command_timeout = 30.0  # seconds
+
+            # Powered on flag
+            self.powered_on = False
+
+            # Inquiry response (for Classic)
+            self.inquiry_response: bytes | None = None
+
+            # Set the host if provided
+            self._host: Host | None = None
+            if host is not None:
+                self.host = host
 
     @property
     def host(self) -> Host:
