@@ -2501,14 +2501,6 @@ class Controller:
                 self.central_cis_links.pop(handle)
 
         handles = []
-        for cis_id in command.cis_id:
-            handle = self.allocate_connection_handle()
-            handles.append(handle)
-            self.central_cis_links[handle] = CisLink(
-                cis_id=cis_id,
-                cig_id=command.cig_id,
-                handle=handle,
-            )
         return hci.HCI_LE_Set_CIG_Parameters_ReturnParameters(
             status=hci.HCI_ErrorCode.SUCCESS,
             cig_id=command.cig_id,
