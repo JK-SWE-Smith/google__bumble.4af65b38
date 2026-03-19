@@ -723,6 +723,11 @@ class Session:
 
         # Select the ECC key, TK and r initial value
         if pairing_config.oob:
+            self.peer_oob_data = None
+            self.r = bytes(16)
+            self.ecc_key = manager.ecc_key
+            self.tk = bytes(16)
+        else:
             self.peer_oob_data = pairing_config.oob.peer_data
             if pairing_config.sc:
                 if pairing_config.oob.our_context is None:
@@ -741,11 +746,6 @@ class Session:
                 self.r = bytes(16)
                 self.ecc_key = manager.ecc_key
                 self.tk = pairing_config.oob.legacy_context.tk
-        else:
-            self.peer_oob_data = None
-            self.r = bytes(16)
-            self.ecc_key = manager.ecc_key
-            self.tk = bytes(16)
 
     @property
     def pkx(self) -> tuple[bytes, bytes]:
