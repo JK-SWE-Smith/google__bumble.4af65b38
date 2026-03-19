@@ -61,9 +61,7 @@ class DataPacketQueue(utils.EventEmitter):
     max_packet_size: int
 
     class PerConnectionState:
-        def __init__(self) -> None:
-            self.in_flight = 0
-            self.drained = asyncio.Event()
+        pass
 
     def __init__(
         self,
@@ -114,70 +112,13 @@ class DataPacketQueue(utils.EventEmitter):
                 f'{self._in_flight} packets in flight, {len(self._packets)} in queue'
             )
 
-    def flush(self, connection_handle: int) -> None:
-        """
-        Remove all packets associated with a connection.
-
-        All packets associated with the connection that are in flight are implicitly
-        marked as completed, but no 'flow' event is emitted.
-        """
-
-        packets_to_keep = [
-            (packet, handle)
-            for (packet, handle) in self._packets
-            if handle != connection_handle
-        ]
-        if flushed_count := len(self._packets) - len(packets_to_keep):
-            self._completed += flushed_count
-            self._packets = collections.deque(packets_to_keep)
-
-        if connection_state := self._connection_state.pop(connection_handle, None):
-            in_flight = connection_state.in_flight
-            self._completed += in_flight
-            self._in_flight -= in_flight
-            connection_state.drained.set()
-
     def _check_queue(self) -> None:
         while self._packets and self._in_flight < self.max_in_flight:
-            packet, connection_handle = self._packets.pop()
             self._send(packet)
             self._in_flight += 1
             connection_state = self._connection_state[connection_handle]
             connection_state.in_flight += 1
             connection_state.drained.clear()
-
-    def on_packets_completed(self, packet_count: int, connection_handle: int) -> None:
-        """Mark one or more packets associated with a connection as completed."""
-        if connection_handle not in self._connection_state:
-            logger.warning(
-                f'received completion for unknown connection {connection_handle}'
-            )
-            return
-
-        connection_state = self._connection_state[connection_handle]
-        if packet_count <= connection_state.in_flight:
-            connection_state.in_flight -= packet_count
-        else:
-            logger.warning(
-                f'{packet_count} completed for {connection_handle} '
-                f'but only {connection_state.in_flight} in flight'
-            )
-            connection_state.in_flight = 0
-        if connection_state.in_flight == 0:
-            connection_state.drained.set()
-
-        if packet_count <= self._in_flight:
-            self._in_flight -= packet_count
-            self._completed += packet_count
-        else:
-            logger.warning(
-                f'{packet_count} completed but only {self._in_flight} in flight'
-            )
-            self._in_flight = 0
-            self._completed = self._queued
-
-        self._check_queue()
-        self.emit('flow')
 
     async def drain(self, connection_handle: int) -> None:
         """Wait until there are no pending packets for a connection."""
