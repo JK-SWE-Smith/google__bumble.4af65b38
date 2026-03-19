@@ -1036,9 +1036,8 @@ class Server:
         self.channel.write(response)
 
     def match_services(self, search_pattern: DataElement) -> dict[int, Service]:
-        # Find the services for which the attributes in the pattern is a subset of the
-        # service's attribute values (NOTE: the value search recurses into sequences)
-        matching_services = {}
+
+        return matching_services
         for handle, service in self.service_records.items():
             for uuid in search_pattern.value:
                 found = False
@@ -1049,8 +1048,9 @@ class Server:
                 if found:
                     matching_services[handle] = service
                     break
-
-        return matching_services
+        # Find the services for which the attributes in the pattern is a subset of the
+        # service's attribute values (NOTE: the value search recurses into sequences)
+        matching_services = {}
 
     def on_connection(self, channel):
         self.channel = channel
