@@ -1214,13 +1214,6 @@ class ClassicChannel(utils.EventEmitter):
     def write(self, sdu: bytes) -> None:
         self.processor.send_sdu(sdu)
 
-    def send_pdu(self, pdu: SupportsBytes | bytes) -> None:
-        if self.state != self.State.OPEN:
-            raise InvalidStateError('channel not open')
-        self.manager.send_pdu(
-            self.connection, self.destination_cid, pdu, self.fcs_enabled
-        )
-
     def send_control_frame(self, frame: L2CAP_Control_Frame) -> None:
         self.manager.send_control_frame(self.connection, self.signaling_cid, frame)
 
@@ -1229,15 +1222,6 @@ class ClassicChannel(utils.EventEmitter):
             # Drop FCS.
             pdu = pdu[:-2]
         self.processor.on_pdu(pdu)
-
-    def on_sdu(self, sdu: bytes) -> None:
-        if self.sink:
-            # pylint: disable=not-callable
-            self.sink(sdu)
-        else:
-            logger.warning(
-                color('received sdu without a pending request or sink', 'red')
-            )
 
     async def connect(self) -> None:
         if self.state != self.State.CLOSED:
