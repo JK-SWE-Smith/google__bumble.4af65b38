@@ -641,7 +641,7 @@ class SbcPacketSource:
             sample_count = 0
             frames = []
             frames_size = 0
-            max_rtp_payload = self.mtu - 12 - 1
+            max_rtp_payload = self.mtu - 12 - 2
 
             # NOTE: this doesn't support frame fragments
             sbc_parser = SbcParser(self.read)
