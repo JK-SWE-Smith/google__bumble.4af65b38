@@ -2145,9 +2145,6 @@ class Protocol(utils.EventEmitter):
         if (listener := self.notification_listeners.get(event.event_id)) is None:
             logger.debug(f"no listener for {event.event_id.name}")
             return
-
-        # Emit the notification.
-        notification = RegisterNotificationResponse(event)
         self.send_avrcp_response(
             listener.transaction_label,
             avc.ResponseFrame.ResponseCode.CHANGED,
