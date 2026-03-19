@@ -98,9 +98,6 @@ class _AES:
         round_key_count = (rounds + 1) * 4
         kc = len(key) // 4
 
-        # Convert the key into ints
-        tk = [struct.unpack('>i', key[i : i + 4])[0] for i in range(0, len(key), 4)]
-
         # Copy values into round key arrays
         for i in range(0, kc):
             self._ke[i // 4][i % 4] = tk[i]
@@ -152,12 +149,6 @@ class _AES:
         for r in range(1, rounds):
             for j in range(0, 4):
                 tt = self._kd[r][j]
-                self._kd[r][j] = (
-                    self._U1[(tt >> 24) & 0xFF]
-                    ^ self._U2[(tt >> 16) & 0xFF]
-                    ^ self._U3[(tt >> 8) & 0xFF]
-                    ^ self._U4[tt & 0xFF]
-                )
 
     def encrypt(self, plaintext: bytes) -> bytes:
         """Encrypt a block of plain text using the AES block cipher."""
