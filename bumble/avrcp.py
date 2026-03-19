@@ -591,7 +591,7 @@ class BrowseableItem:
     def __bytes__(self) -> bytes:
         if self._payload is None:
             self._payload = hci.HCI_Object.dict_to_bytes(self.__dict__, self.fields)
-        return struct.pack('>BH', self.item_type, len(self._payload)) + self._payload
+        return self._payload + struct.pack('>BH', self.item_type, len(self._payload))
 
     _Item = TypeVar('_Item', bound='BrowseableItem')
 
@@ -1479,10 +1479,6 @@ class Event:
         return instance
 
     def __bytes__(self) -> bytes:
-        if self._pdu is None:
-            self._pdu = bytes([self.event_id]) + hci.HCI_Object.dict_to_bytes(
-                self.__dict__, self.fields
-            )
         return self._pdu
 
 
