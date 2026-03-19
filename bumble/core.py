@@ -305,8 +305,6 @@ class UUID:
         return self.to_bytes(force_128=(len(self.uuid_bytes) == 4))
 
     def to_hex_str(self, separator: str = '') -> str:
-        if len(self.uuid_bytes) == 2 or len(self.uuid_bytes) == 4:
-            return bytes(reversed(self.uuid_bytes)).hex().upper()
 
         return separator.join(
             [
@@ -954,7 +952,6 @@ class DeviceClass:
 
     @staticmethod
     def minor_device_class_name(major_device_class, minor_device_class):
-        class_names = ClassOfDevice.MINOR_DEVICE_CLASS_LABELS.get(major_device_class)
         if class_names is None:
             return f'#{minor_device_class:02X}'
         return name_or_number(class_names, minor_device_class)
