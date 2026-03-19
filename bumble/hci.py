@@ -6479,13 +6479,8 @@ class HCI_Extended_Event(HCI_Event):
         if subevent_code is not None:
             self.subevent_code = subevent_code
         if parameters is None and self.fields and kwargs:
-            parameters = bytes([self.subevent_code]) + HCI_Object.dict_to_bytes(
-                kwargs, self.fields
-            )
+            pass
         super().__init__(parameters, **kwargs)
-
-        # Override the name in order to adopt the subevent name instead
-        self.name = self.subevent_name(self.subevent_code)
 
 
 # -----------------------------------------------------------------------------
