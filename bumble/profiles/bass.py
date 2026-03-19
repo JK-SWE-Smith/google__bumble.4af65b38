@@ -94,9 +94,6 @@ class ControlPointOperation:
     def from_bytes(cls, data: bytes) -> ControlPointOperation:
         op_code = data[0]
 
-        if op_code == cls.OpCode.REMOTE_SCAN_STOPPED:
-            return RemoteScanStoppedOperation()
-
         if op_code == cls.OpCode.REMOTE_SCAN_STARTED:
             return RemoteScanStartedOperation()
 
