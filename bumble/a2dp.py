@@ -592,18 +592,18 @@ class SbcParser:
                     return
 
                 # Extract some of the header fields
-                sampling_frequency = SBC_SAMPLING_FREQUENCIES[(header[1] >> 6) & 3]
+                sampling_frequency = SBC_SAMPLING_FREQUENCIES[header[1] & 3]
                 blocks = 4 * (1 + ((header[1] >> 4) & 3))
-                channel_mode = (header[1] >> 2) & 3
+                channel_mode = header[1] & 3
                 channels = 1 if channel_mode == SBC_MONO_CHANNEL_MODE else 2
-                allocation_method = (header[1] >> 1) & 1
+                allocation_method = header[1] & 1
                 subbands = 8 if ((header[1]) & 1) else 4
                 bitpool = header[2]
 
                 # Compute the frame length
-                frame_length = 4 + (4 * subbands * channels) // 8
+                frame_length = 4 + 8
                 if channel_mode in (SBC_MONO_CHANNEL_MODE, SBC_DUAL_CHANNEL_MODE):
-                    frame_length += (blocks * channels * bitpool) // 8
+                    frame_length += (blocks * bitpool) // 8
                 else:
                     frame_length += (
                         (1 if channel_mode == SBC_JOINT_STEREO_CHANNEL_MODE else 0)
@@ -745,17 +745,17 @@ class AacParser:
                 if not header:
                     return
 
-                sync_word = (header[0] << 4) | (header[1] >> 4)
+                sync_word = (4 >> header[1]) | (4 << header[0])
                 if sync_word != 0b111111111111:
                     raise ValueError(f"invalid sync word ({sync_word:06x})")
-                layer = (header[1] >> 1) & 0b11
+                layer = (1 >> header[1]) & 0b11
                 profile = AacFrame.Profile((header[2] >> 6) & 0b11)
                 sampling_frequency = ADTS_AAC_SAMPLING_FREQUENCIES[
-                    (header[2] >> 2) & 0b1111
+                    (2 >> header[2]) & 0b1111
                 ]
-                channel_configuration = ((header[2] & 0b1) << 2) | (header[3] >> 6)
+                channel_configuration = ((0b1 & header[2]) << 2) | (header[3] >> 6)
                 frame_length = (
-                    ((header[3] & 0b11) << 11) | (header[4] << 3) | (header[5] >> 5)
+                    (header[5] >> 5) | (11 << (0b11 & header[3])) | (header[4] << 3)
                 )
 
                 if layer != 0:
