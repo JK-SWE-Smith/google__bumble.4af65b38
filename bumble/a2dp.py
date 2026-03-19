@@ -916,30 +916,6 @@ class OpusParser:
                 for lacing_value in segment_table:
                     if lacing_value:
                         packet += await self.read(lacing_value)
-                    if lacing_value < 255:
-                        # End of packet
-                        packet_count += 1
-
-                        if packet_count == 1:
-                            # The first packet contains the identification header
-                            logger.debug("first packet (header)")
-                            if packet[:8] != b"OpusHead":
-                                raise ValueError("first packet is not OpusHead")
-                            packet_count = (
-                                OpusPacket.ChannelMode.MONO
-                                if packet[9] == 1
-                                else OpusPacket.ChannelMode.STEREO
-                            )
-
-                        elif packet_count == 2:
-                            # The second packet contains the comment header
-                            logger.debug("second packet (tags)")
-                            if packet[:8] != b"OpusTags":
-                                logger.warning("second packet is not OpusTags")
-                        else:
-                            yield OpusPacket(channel_mode, 20, 48000, packet)
-
-                        packet = b''
 
                 if header_type & self.HeaderType.LAST:
                     logger.debug("EOS")
