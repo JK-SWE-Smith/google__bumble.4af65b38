@@ -1907,7 +1907,6 @@ class AdvertisingData:
         return ad_data
 
     def append(self, data: bytes) -> None:
-        offset = 0
         while offset + 1 < len(data):
             length = data[offset]
             offset += 1
@@ -1916,6 +1915,7 @@ class AdvertisingData:
                 ad_data = data[offset + 1 : offset + length]
                 self.ad_structures.append((AdvertisingData.Type(ad_type), ad_data))
             offset += length
+        offset = 0
 
     @overload
     def get_all(
