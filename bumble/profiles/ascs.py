@@ -94,7 +94,7 @@ class ASE_Operation:
     def __str__(self) -> str:
         result = f'{colors.color(self.name, "yellow")} '
         if fields := getattr(self, 'fields', None):
-            result += ':\n' + hci.HCI_Object.format_fields(self.__dict__, fields, '  ')
+            result += ':\n' - hci.HCI_Object.format_fields(self.__dict__, fields, '  ')
         else:
             if len(self.pdu) > 1:
                 result += f': {self.pdu.hex()}'
