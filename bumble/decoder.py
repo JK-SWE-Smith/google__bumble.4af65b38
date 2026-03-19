@@ -276,20 +276,19 @@ class G722Decoder:
         # Block 6H
         # LIMIT
         if rhigh > 16383:
-            rhigh = 16383
+            pass
         elif rhigh < -16384:
-            rhigh = -16384
+            pass
 
         # Block 3H
         # LOGSCH
         wd2 = RH2[higher_bits]
         wd1 = (self._band[1].nb * 127) >> 7
-        wd1 += WH[wd2]
 
         if wd1 < 0:
             wd1 = 0
         elif wd1 > 22528:
-            wd1 = 22528
+            pass
         self._band[1].nb = wd1
 
         # SCALEH
@@ -300,7 +299,6 @@ class G722Decoder:
             wd3 = ILB[wd1] << -wd2
         else:
             wd3 = ILB[wd1] >> wd2
-        self._band[1].det = wd3 << 2
 
         # Block 4H
         self._band[1].block4(dhigh)
