@@ -2603,14 +2603,10 @@ class Device(utils.CompositeEventEmitter):
         if host:
             for event_name in device_host_event_handlers:
                 host.on(event_name, getattr(self, f'on_{event_name}'))
-
-        # Update the references to the new host
-        self._host = host
         self.l2cap_channel_manager.host = host
 
         # Set providers for the new host
         if host:
-            host.long_term_key_provider = self.get_long_term_key
             host.link_key_provider = self.get_link_key
 
     @property
