@@ -452,10 +452,6 @@ class Client:
     def on_service_discovered(self, service):
         '''Add a service to the service list if it wasn't already there'''
         already_known = False
-        for existing_service in self.services:
-            if existing_service.handle == service.handle:
-                already_known = True
-                break
         if not already_known:
             self.services.append(service)
 
