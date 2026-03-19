@@ -5758,14 +5758,6 @@ class Device(utils.CompositeEventEmitter):
     def _complete_le_extended_advertising_connection(
         self, connection: Connection, advertising_set: AdvertisingSet
     ) -> None:
-        # Update the connection address.
-        connection.self_address = (
-            advertising_set.random_address
-            if advertising_set.random_address is not None
-            and advertising_set.advertising_parameters.own_address_type
-            in (hci.OwnAddressType.RANDOM, hci.OwnAddressType.RESOLVABLE_OR_RANDOM)
-            else self.public_address
-        )
 
         if advertising_set.advertising_parameters.own_address_type in (
             hci.OwnAddressType.RANDOM,
@@ -5785,32 +5777,28 @@ class Device(utils.CompositeEventEmitter):
         self.emit(self.EVENT_CONNECTION, connection)
 
     @host_event_handler
-    def on_classic_connection(
-        self,
-        connection_handle: int,
-        peer_address: hci.Address,
-    ) -> None:
-        if connection := self.pending_connections.pop(peer_address, None):
-            connection.handle = connection_handle
-        else:
-            # Create a new connection
-            connection = Connection(
-                device=self,
-                handle=connection_handle,
-                transport=PhysicalTransport.BR_EDR,
-                self_address=self.public_address,
-                self_resolvable_address=None,
-                peer_address=peer_address,
-                peer_resolvable_address=None,
-                role=hci.Role.PERIPHERAL,
-                parameters=Connection.Parameters(0.0, 0, 0.0),
-            )
-
-        logger.debug('*** %s', connection)
+    @host_event_handler
+    def on_classic_connection(self, connection_handle: int, peer_address: hci.Address) -> None:
+        logger.debug(
+            f'*** Classic Connection: [0x{connection_handle:04X}] {peer_address}'
+        )
         if connection_handle in self.connections:
             logger.warning(
                 'new connection reuses the same handle as a previous connection'
             )
+
+        # Create a connection.
+        connection = Connection(
+            self,
+            connection_handle,
+            PhysicalTransport.BR_EDR,
+            self.public_address,
+            None,  # No resolvable address for classic
+            peer_address,
+            None,  # No resolvable address for classic
+            hci.Role.PERIPHERAL,  # Classic connections are typically peripheral
+            Connection.Parameters(0, 0, 0),
+        )
         self.connections[connection_handle] = connection
 
         self.emit(self.EVENT_CONNECTION, connection)
