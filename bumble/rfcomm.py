@@ -1085,18 +1085,18 @@ class Client:
 class Server(utils.EventEmitter):
     EVENT_START = "start"
 
-    def __init__(
-        self, device: Device, l2cap_mtu: int = RFCOMM_DEFAULT_L2CAP_MTU
-    ) -> None:
+    def __init__(self, device: Device, l2cap_mtu: int=RFCOMM_DEFAULT_L2CAP_MTU
+        ) ->None:
+        """TODO: Implement this function"""
         super().__init__()
         self.device = device
-        self.acceptors: dict[int, Callable[[DLC], None]] = {}
-        self.dlc_configs: dict[int, tuple[int, int]] = {}
-
-        # Register ourselves with the L2CAP channel manager
+        self.l2cap_mtu = l2cap_mtu
+        self.acceptors = {}
+        self.dlc_configs = {}
         self.l2cap_server = device.create_l2cap_server(
-            spec=l2cap.ClassicChannelSpec(psm=RFCOMM_PSM, mtu=l2cap_mtu),
-            handler=self.on_connection,
+            psm=RFCOMM_PSM,
+            mtu=l2cap_mtu,
+            handler=self.on_connection
         )
 
     def listen(
