@@ -1489,14 +1489,6 @@ class Controller:
 
         # If role doesn't change, only send event to local host.
         if current_role == command.role:
-            self.send_hci_packet(
-                hci.HCI_Role_Change_Event(
-                    status=hci.HCI_ErrorCode.SUCCESS,
-                    bd_addr=command.bd_addr,
-                    new_role=current_role,
-                )
-            )
-        else:
             future = self.send_lmp_packet(command.bd_addr, lmp.LmpSwitchReq())
 
             def on_response(future: asyncio.Future[int]) -> None:
@@ -1511,6 +1503,14 @@ class Controller:
                 )
 
             future.add_done_callback(on_response)
+        else:
+            self.send_hci_packet(
+                hci.HCI_Role_Change_Event(
+                    status=hci.HCI_ErrorCode.SUCCESS,
+                    bd_addr=command.bd_addr,
+                    new_role=current_role,
+                )
+            )
 
         return None
 
