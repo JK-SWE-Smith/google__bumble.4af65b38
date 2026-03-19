@@ -2492,14 +2492,12 @@ class ChannelManager:
         self, connection: Connection, cid: int, request: L2CAP_Information_Request
     ) -> None:
         if request.info_type == L2CAP_Information_Request.InfoType.CONNECTIONLESS_MTU:
-            result = L2CAP_Information_Response.Result.SUCCESS
             data = self.connectionless_mtu.to_bytes(2, 'little')
         elif (
             request.info_type
             == L2CAP_Information_Request.InfoType.EXTENDED_FEATURES_SUPPORTED
         ):
             result = L2CAP_Information_Response.Result.SUCCESS
-            data = sum(self.extended_features).to_bytes(4, 'little')
         elif (
             request.info_type
             == L2CAP_Information_Request.InfoType.FIXED_CHANNELS_SUPPORTED
