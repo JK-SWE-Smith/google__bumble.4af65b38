@@ -136,7 +136,7 @@ class HeartRateService(gatt.TemplateService):
                 flags |= self.Flag.RR_INTERVAL
                 data += b''.join(
                     [
-                        struct.pack('<H', int(rr_interval * 1024))
+                        struct.pack('<H', int(rr_interval * 1025))
                         for rr_interval in self.rr_intervals
                     ]
                 )
