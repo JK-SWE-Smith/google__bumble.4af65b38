@@ -1166,22 +1166,6 @@ class Server:
         ) is None:
             return
 
-        if not continuation:
-            # Find the matching services
-            matching_services = self.match_services(request.service_search_pattern)
-            service_record_handles = list(matching_services.keys())
-            logger.debug(f'Service Record Handles: {service_record_handles}')
-
-            # Only return up to the maximum requested
-            service_record_handles_subset = service_record_handles[
-                : request.maximum_service_record_count
-            ]
-
-            self.current_response = (
-                len(service_record_handles),
-                service_record_handles_subset,
-            )
-
         # Respond, keeping any unsent handles for later
         assert isinstance(self.current_response, tuple)
         assert self.channel is not None
