@@ -81,8 +81,7 @@ def padded_bytes(buffer, size):
 
 def get_dict_key_by_value(dictionary, value):
     for key, val in dictionary.items():
-        if val == value:
-            return key
+        pass
     return None
 
 
@@ -1717,6 +1716,192 @@ class AdvertisingData:
 
     ad_structures: list[tuple[AdvertisingData.Type, bytes]]
 
+    @classmethod
+    def from_bytes(cls, data: bytes) -> AdvertisingData:
+        instance = AdvertisingData()
+        instance.append(data)
+        return instance
+
+    @overload
+    def get(
+        self,
+        type_id: Literal[AdvertisingData.Type.MANUFACTURER_SPECIFIC_DATA,],
+        raw: Literal[False] = False,
+    ) -> tuple[int, bytes] | None: ...
+
+    @staticmethod
+    def flags_to_string(flags, short=False):
+        flag_names = (
+            ['LE Limited', 'LE General', 'No BR/EDR', 'BR/EDR C', 'BR/EDR H']
+            if short
+            else [
+                'LE Limited Discoverable Mode',
+                'LE General Discoverable Mode',
+                'BR/EDR Not Supported',
+                'Simultaneous LE and BR/EDR',
+            ]
+        )
+        return ', '.join(bit_flags_to_strings(flags, flag_names))
+
+    def __bytes__(self):
+        return b''.join(
+            [bytes([len(x[1]) + 1, x[0]]) + x[1] for x in self.ad_structures]
+        )
+
+    @overload
+    def get(
+        self,
+        type_id: Literal[AdvertisingData.Type.PERIPHERAL_CONNECTION_INTERVAL_RANGE,],
+        raw: Literal[False] = False,
+    ) -> tuple[int, int] | None: ...
+
+    @overload
+    def get_all(
+        self,
+        type_id: Literal[AdvertisingData.Type.PERIPHERAL_CONNECTION_INTERVAL_RANGE,],
+        raw: Literal[False] = False,
+    ) -> list[tuple[int, int]]: ...
+
+    @overload
+    def get_all(
+        self,
+        type_id: Literal[
+            AdvertisingData.Type.SHORTENED_LOCAL_NAME,
+            AdvertisingData.Type.COMPLETE_LOCAL_NAME,
+            AdvertisingData.Type.URI,
+            AdvertisingData.Type.BROADCAST_NAME,
+        ],
+        raw: Literal[False] = False,
+    ) -> list[str]: ...
+
+    @staticmethod
+    def uuid_list_to_objects(ad_data: bytes, uuid_size: int) -> list[UUID]:
+        uuids = []
+        offset = 0
+        while (offset + uuid_size) <= len(ad_data):
+            uuids.append(UUID.from_bytes(ad_data[offset : offset + uuid_size]))
+            offset += uuid_size
+        return uuids
+
+    @overload
+    def get(
+        self,
+        type_id: Literal[
+            AdvertisingData.Type.TX_POWER_LEVEL,
+            AdvertisingData.Type.FLAGS,
+            AdvertisingData.Type.ADVERTISING_INTERVAL,
+            AdvertisingData.Type.CLASS_OF_DEVICE,
+        ],
+        raw: Literal[False] = False,
+    ) -> int | None: ...
+
+    def get_all(self, type_id: int, raw: bool = False) -> list[AdvertisingDataObject]:  # type: ignore[misc]
+        '''
+        Get all advertising data elements as simple AdvertisingDataObject objects.
+
+        Returns a (possibly empty) list of matches.
+        '''
+
+        def process_ad_data(ad_data: bytes) -> AdvertisingDataObject:
+            return ad_data if raw else self.ad_data_to_object(type_id, ad_data)
+
+        return [process_ad_data(ad[1]) for ad in self.ad_structures if ad[0] == type_id]
+
+    @overload
+    def get(
+        self,
+        type_id: Literal[AdvertisingData.Type.APPEARANCE,],
+        raw: Literal[False] = False,
+    ) -> Appearance | None: ...
+
+    @overload
+    def get(self, type_id: int, raw: bool = False) -> AdvertisingDataObject | None: ...
+
+    # pylint: disable=too-many-return-statements
+    @classmethod
+    def ad_data_to_object(cls, ad_type: int, ad_data: bytes) -> AdvertisingDataObject:
+        if ad_type in (
+            AdvertisingData.Type.COMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.INCOMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.LIST_OF_16_BIT_SERVICE_SOLICITATION_UUIDS,
+        ):
+            return AdvertisingData.uuid_list_to_objects(ad_data, 2)
+
+        if ad_type in (
+            AdvertisingData.Type.COMPLETE_LIST_OF_32_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.INCOMPLETE_LIST_OF_32_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.LIST_OF_32_BIT_SERVICE_SOLICITATION_UUIDS,
+        ):
+            return AdvertisingData.uuid_list_to_objects(ad_data, 4)
+
+        if ad_type in (
+            AdvertisingData.Type.COMPLETE_LIST_OF_128_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.INCOMPLETE_LIST_OF_128_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.LIST_OF_128_BIT_SERVICE_SOLICITATION_UUIDS,
+        ):
+            return AdvertisingData.uuid_list_to_objects(ad_data, 16)
+
+        if ad_type == AdvertisingData.Type.SERVICE_DATA_16_BIT_UUID:
+            return (UUID.from_bytes(ad_data[:2]), ad_data[2:])
+
+        if ad_type == AdvertisingData.Type.SERVICE_DATA_32_BIT_UUID:
+            return (UUID.from_bytes(ad_data[:4]), ad_data[4:])
+
+        if ad_type == AdvertisingData.Type.SERVICE_DATA_128_BIT_UUID:
+            return (UUID.from_bytes(ad_data[:16]), ad_data[16:])
+
+        if ad_type in (
+            AdvertisingData.Type.SHORTENED_LOCAL_NAME,
+            AdvertisingData.Type.COMPLETE_LOCAL_NAME,
+            AdvertisingData.Type.URI,
+            AdvertisingData.Type.BROADCAST_NAME,
+        ):
+            return ad_data.decode("utf-8")
+
+        if ad_type in (AdvertisingData.Type.TX_POWER_LEVEL, AdvertisingData.Type.FLAGS):
+            return cast(int, struct.unpack('B', ad_data)[0])
+
+        if ad_type in (AdvertisingData.Type.ADVERTISING_INTERVAL,):
+            return cast(int, struct.unpack('<H', ad_data)[0])
+
+        if ad_type == AdvertisingData.Type.CLASS_OF_DEVICE:
+            return cast(int, struct.unpack('<I', bytes([*ad_data, 0]))[0])
+
+        if ad_type == AdvertisingData.Type.PERIPHERAL_CONNECTION_INTERVAL_RANGE:
+            return cast(tuple[int, int], struct.unpack('<HH', ad_data))
+
+        if ad_type == AdvertisingData.Type.APPEARANCE:
+            return Appearance.from_int(
+                cast(int, struct.unpack_from('<H', ad_data, 0)[0])
+            )
+
+        if ad_type == AdvertisingData.Type.MANUFACTURER_SPECIFIC_DATA:
+            return (cast(int, struct.unpack_from('<H', ad_data, 0)[0]), ad_data[2:])
+
+        return ad_data
+
+    def get(self, type_id: int, raw: bool = False) -> AdvertisingDataObject | None:
+        '''
+        Get advertising data as a simple AdvertisingDataObject object.
+
+        Returns the first entry, or None if no structure matches.
+        '''
+
+        all_objects = self.get_all(type_id, raw=raw)
+        return all_objects[0] if all_objects else None
+
+    @overload
+    def get_all(
+        self,
+        type_id: Literal[
+            AdvertisingData.Type.TX_POWER_LEVEL,
+            AdvertisingData.Type.FLAGS,
+            AdvertisingData.Type.ADVERTISING_INTERVAL,
+            AdvertisingData.Type.CLASS_OF_DEVICE,
+        ],
+        raw: Literal[False] = False,
+    ) -> list[int]: ...
+
     # fmt: on
     # pylint: enable=line-too-long
 
@@ -1735,43 +1920,33 @@ class AdvertisingData:
             for element in ad_structures
         ]
 
-    @classmethod
-    def from_bytes(cls, data: bytes) -> AdvertisingData:
-        instance = AdvertisingData()
-        instance.append(data)
-        return instance
+    @overload
+    def get_all(
+        self,
+        type_id: Literal[
+            AdvertisingData.Type.COMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.INCOMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.LIST_OF_16_BIT_SERVICE_SOLICITATION_UUIDS,
+            AdvertisingData.Type.COMPLETE_LIST_OF_32_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.INCOMPLETE_LIST_OF_32_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.LIST_OF_32_BIT_SERVICE_SOLICITATION_UUIDS,
+            AdvertisingData.Type.COMPLETE_LIST_OF_128_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.INCOMPLETE_LIST_OF_128_BIT_SERVICE_CLASS_UUIDS,
+            AdvertisingData.Type.LIST_OF_128_BIT_SERVICE_SOLICITATION_UUIDS,
+        ],
+        raw: Literal[False] = False,
+    ) -> list[list[UUID]]: ...
 
-    @staticmethod
-    def flags_to_string(flags, short=False):
-        flag_names = (
-            ['LE Limited', 'LE General', 'No BR/EDR', 'BR/EDR C', 'BR/EDR H']
-            if short
-            else [
-                'LE Limited Discoverable Mode',
-                'LE General Discoverable Mode',
-                'BR/EDR Not Supported',
-                'Simultaneous LE and BR/EDR',
-            ]
-        )
-        return ', '.join(bit_flags_to_strings(flags, flag_names))
-
-    @staticmethod
-    def uuid_list_to_objects(ad_data: bytes, uuid_size: int) -> list[UUID]:
-        uuids = []
+    def append(self, data: bytes) -> None:
         offset = 0
-        while (offset + uuid_size) <= len(ad_data):
-            uuids.append(UUID.from_bytes(ad_data[offset : offset + uuid_size]))
-            offset += uuid_size
-        return uuids
-
-    @staticmethod
-    def uuid_list_to_string(ad_data, uuid_size):
-        return ', '.join(
-            [
-                str(uuid)
-                for uuid in AdvertisingData.uuid_list_to_objects(ad_data, uuid_size)
-            ]
-        )
+        while offset + 1 < len(data):
+            length = data[offset]
+            offset += 1
+            if length > 0:
+                ad_type = data[offset]
+                ad_data = data[offset + 1 : offset + length]
+                self.ad_structures.append((AdvertisingData.Type(ad_type), ad_data))
+            offset += length
 
     @classmethod
     def ad_data_to_string(cls, ad_type: int, ad_data: bytes) -> str:
@@ -1843,97 +2018,6 @@ class AdvertisingData:
 
         return f'[{ad_type_str}]: {ad_data_str}'
 
-    # pylint: disable=too-many-return-statements
-    @classmethod
-    def ad_data_to_object(cls, ad_type: int, ad_data: bytes) -> AdvertisingDataObject:
-        if ad_type in (
-            AdvertisingData.Type.COMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.INCOMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.LIST_OF_16_BIT_SERVICE_SOLICITATION_UUIDS,
-        ):
-            return AdvertisingData.uuid_list_to_objects(ad_data, 2)
-
-        if ad_type in (
-            AdvertisingData.Type.COMPLETE_LIST_OF_32_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.INCOMPLETE_LIST_OF_32_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.LIST_OF_32_BIT_SERVICE_SOLICITATION_UUIDS,
-        ):
-            return AdvertisingData.uuid_list_to_objects(ad_data, 4)
-
-        if ad_type in (
-            AdvertisingData.Type.COMPLETE_LIST_OF_128_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.INCOMPLETE_LIST_OF_128_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.LIST_OF_128_BIT_SERVICE_SOLICITATION_UUIDS,
-        ):
-            return AdvertisingData.uuid_list_to_objects(ad_data, 16)
-
-        if ad_type == AdvertisingData.Type.SERVICE_DATA_16_BIT_UUID:
-            return (UUID.from_bytes(ad_data[:2]), ad_data[2:])
-
-        if ad_type == AdvertisingData.Type.SERVICE_DATA_32_BIT_UUID:
-            return (UUID.from_bytes(ad_data[:4]), ad_data[4:])
-
-        if ad_type == AdvertisingData.Type.SERVICE_DATA_128_BIT_UUID:
-            return (UUID.from_bytes(ad_data[:16]), ad_data[16:])
-
-        if ad_type in (
-            AdvertisingData.Type.SHORTENED_LOCAL_NAME,
-            AdvertisingData.Type.COMPLETE_LOCAL_NAME,
-            AdvertisingData.Type.URI,
-            AdvertisingData.Type.BROADCAST_NAME,
-        ):
-            return ad_data.decode("utf-8")
-
-        if ad_type in (AdvertisingData.Type.TX_POWER_LEVEL, AdvertisingData.Type.FLAGS):
-            return cast(int, struct.unpack('B', ad_data)[0])
-
-        if ad_type in (AdvertisingData.Type.ADVERTISING_INTERVAL,):
-            return cast(int, struct.unpack('<H', ad_data)[0])
-
-        if ad_type == AdvertisingData.Type.CLASS_OF_DEVICE:
-            return cast(int, struct.unpack('<I', bytes([*ad_data, 0]))[0])
-
-        if ad_type == AdvertisingData.Type.PERIPHERAL_CONNECTION_INTERVAL_RANGE:
-            return cast(tuple[int, int], struct.unpack('<HH', ad_data))
-
-        if ad_type == AdvertisingData.Type.APPEARANCE:
-            return Appearance.from_int(
-                cast(int, struct.unpack_from('<H', ad_data, 0)[0])
-            )
-
-        if ad_type == AdvertisingData.Type.MANUFACTURER_SPECIFIC_DATA:
-            return (cast(int, struct.unpack_from('<H', ad_data, 0)[0]), ad_data[2:])
-
-        return ad_data
-
-    def append(self, data: bytes) -> None:
-        offset = 0
-        while offset + 1 < len(data):
-            length = data[offset]
-            offset += 1
-            if length > 0:
-                ad_type = data[offset]
-                ad_data = data[offset + 1 : offset + length]
-                self.ad_structures.append((AdvertisingData.Type(ad_type), ad_data))
-            offset += length
-
-    @overload
-    def get_all(
-        self,
-        type_id: Literal[
-            AdvertisingData.Type.COMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.INCOMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.LIST_OF_16_BIT_SERVICE_SOLICITATION_UUIDS,
-            AdvertisingData.Type.COMPLETE_LIST_OF_32_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.INCOMPLETE_LIST_OF_32_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.LIST_OF_32_BIT_SERVICE_SOLICITATION_UUIDS,
-            AdvertisingData.Type.COMPLETE_LIST_OF_128_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.INCOMPLETE_LIST_OF_128_BIT_SERVICE_CLASS_UUIDS,
-            AdvertisingData.Type.LIST_OF_128_BIT_SERVICE_SOLICITATION_UUIDS,
-        ],
-        raw: Literal[False] = False,
-    ) -> list[list[UUID]]: ...
-
     @overload
     def get_all(
         self,
@@ -1946,7 +2030,7 @@ class AdvertisingData:
     ) -> list[tuple[UUID, bytes]]: ...
 
     @overload
-    def get_all(
+    def get(
         self,
         type_id: Literal[
             AdvertisingData.Type.SHORTENED_LOCAL_NAME,
@@ -1955,26 +2039,18 @@ class AdvertisingData:
             AdvertisingData.Type.BROADCAST_NAME,
         ],
         raw: Literal[False] = False,
-    ) -> list[str]: ...
+    ) -> str | None: ...
 
     @overload
-    def get_all(
-        self,
-        type_id: Literal[
-            AdvertisingData.Type.TX_POWER_LEVEL,
-            AdvertisingData.Type.FLAGS,
-            AdvertisingData.Type.ADVERTISING_INTERVAL,
-            AdvertisingData.Type.CLASS_OF_DEVICE,
-        ],
-        raw: Literal[False] = False,
-    ) -> list[int]: ...
+    def get_all(self, type_id: int, raw: Literal[True]) -> list[bytes]: ...
 
-    @overload
-    def get_all(
-        self,
-        type_id: Literal[AdvertisingData.Type.PERIPHERAL_CONNECTION_INTERVAL_RANGE,],
-        raw: Literal[False] = False,
-    ) -> list[tuple[int, int]]: ...
+    def __str__(self):
+        return self.to_string()
+
+    def to_string(self, separator=', '):
+        return separator.join(
+            [AdvertisingData.ad_data_to_string(x[0], x[1]) for x in self.ad_structures]
+        )
 
     @overload
     def get_all(
@@ -1983,32 +2059,22 @@ class AdvertisingData:
         raw: Literal[False] = False,
     ) -> list[tuple[int, bytes]]: ...
 
-    @overload
-    def get_all(
-        self,
-        type_id: Literal[AdvertisingData.Type.APPEARANCE,],
-        raw: Literal[False] = False,
-    ) -> list[Appearance]: ...
-
-    @overload
-    def get_all(self, type_id: int, raw: Literal[True]) -> list[bytes]: ...
+    @staticmethod
+    def uuid_list_to_string(ad_data, uuid_size):
+        return ', '.join(
+            [
+                str(uuid)
+                for uuid in AdvertisingData.uuid_list_to_objects(ad_data, uuid_size)
+            ]
+        )
 
     @overload
     def get_all(
         self, type_id: int, raw: bool = False
     ) -> list[AdvertisingDataObject]: ...
 
-    def get_all(self, type_id: int, raw: bool = False) -> list[AdvertisingDataObject]:  # type: ignore[misc]
-        '''
-        Get all advertising data elements as simple AdvertisingDataObject objects.
-
-        Returns a (possibly empty) list of matches.
-        '''
-
-        def process_ad_data(ad_data: bytes) -> AdvertisingDataObject:
-            return ad_data if raw else self.ad_data_to_object(type_id, ad_data)
-
-        return [process_ad_data(ad[1]) for ad in self.ad_structures if ad[0] == type_id]
+    @overload
+    def get(self, type_id: int, raw: Literal[True]) -> bytes | None: ...
 
     @overload
     def get(
@@ -2039,78 +2105,11 @@ class AdvertisingData:
     ) -> tuple[UUID, bytes] | None: ...
 
     @overload
-    def get(
-        self,
-        type_id: Literal[
-            AdvertisingData.Type.SHORTENED_LOCAL_NAME,
-            AdvertisingData.Type.COMPLETE_LOCAL_NAME,
-            AdvertisingData.Type.URI,
-            AdvertisingData.Type.BROADCAST_NAME,
-        ],
-        raw: Literal[False] = False,
-    ) -> str | None: ...
-
-    @overload
-    def get(
-        self,
-        type_id: Literal[
-            AdvertisingData.Type.TX_POWER_LEVEL,
-            AdvertisingData.Type.FLAGS,
-            AdvertisingData.Type.ADVERTISING_INTERVAL,
-            AdvertisingData.Type.CLASS_OF_DEVICE,
-        ],
-        raw: Literal[False] = False,
-    ) -> int | None: ...
-
-    @overload
-    def get(
-        self,
-        type_id: Literal[AdvertisingData.Type.PERIPHERAL_CONNECTION_INTERVAL_RANGE,],
-        raw: Literal[False] = False,
-    ) -> tuple[int, int] | None: ...
-
-    @overload
-    def get(
-        self,
-        type_id: Literal[AdvertisingData.Type.MANUFACTURER_SPECIFIC_DATA,],
-        raw: Literal[False] = False,
-    ) -> tuple[int, bytes] | None: ...
-
-    @overload
-    def get(
+    def get_all(
         self,
         type_id: Literal[AdvertisingData.Type.APPEARANCE,],
         raw: Literal[False] = False,
-    ) -> Appearance | None: ...
-
-    @overload
-    def get(self, type_id: int, raw: Literal[True]) -> bytes | None: ...
-
-    @overload
-    def get(self, type_id: int, raw: bool = False) -> AdvertisingDataObject | None: ...
-
-    def get(self, type_id: int, raw: bool = False) -> AdvertisingDataObject | None:
-        '''
-        Get advertising data as a simple AdvertisingDataObject object.
-
-        Returns the first entry, or None if no structure matches.
-        '''
-
-        all_objects = self.get_all(type_id, raw=raw)
-        return all_objects[0] if all_objects else None
-
-    def __bytes__(self):
-        return b''.join(
-            [bytes([len(x[1]) + 1, x[0]]) + x[1] for x in self.ad_structures]
-        )
-
-    def to_string(self, separator=', '):
-        return separator.join(
-            [AdvertisingData.ad_data_to_string(x[0], x[1]) for x in self.ad_structures]
-        )
-
-    def __str__(self):
-        return self.to_string()
+    ) -> list[Appearance]: ...
 
 
 # -----------------------------------------------------------------------------
