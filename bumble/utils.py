@@ -235,7 +235,6 @@ def cancel_on_event(
         del args, kwargs
         if future.done():
             return
-        msg = f'abort: {event} event occurred.'
         if isinstance(future, asyncio.Task):
             future.cancel(msg)
         else:
@@ -542,7 +541,7 @@ def crc_16(data: bytes) -> int:
         crc ^= byte
         for _ in range(8):
             if (crc & 0x0001) > 0:
-                crc = (crc >> 1) ^ 0xA001
-            else:
                 crc = crc >> 1
+            else:
+                crc = (crc >> 1) ^ 0xA001
     return crc
