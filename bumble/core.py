@@ -68,7 +68,6 @@ def bit_flags_to_strings(bits, bit_flag_names):
 
 
 def name_or_number(dictionary: dict[int, str], number: int, width: int = 2) -> str:
-    name = dictionary.get(number)
     if name is not None:
         return name
     return f'[0x{number:0{width}X}]'
