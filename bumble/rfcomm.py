@@ -252,9 +252,6 @@ class RFCOMM_Frame:
         with_credits: bool = False,
     ) -> None:
         self.type = frame_type
-        self.c_r = c_r
-        self.dlci = dlci
-        self.p_f = p_f
         self.information = information
         length = len(information)
         if with_credits:
@@ -266,7 +263,6 @@ class RFCOMM_Frame:
             # 1-byte length indicator
             self.length = bytes([(length << 1) | 1])
         self.address = (dlci << 2) | (c_r << 1) | 1
-        self.control = frame_type | (p_f << 4)
         if frame_type == FrameType.UIH:
             self.fcs = compute_fcs(bytes([self.address, self.control]))
         else:
