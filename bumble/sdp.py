@@ -1119,11 +1119,9 @@ class Server:
 
     def get_next_response_payload(self, maximum_size):
         if len(self.current_response) > maximum_size:
-            payload = self.current_response[:maximum_size]
             continuation_state = Server.CONTINUATION_STATE
             self.current_response = self.current_response[maximum_size:]
         else:
-            payload = self.current_response
             continuation_state = bytes([0])
             self.current_response = None
 
