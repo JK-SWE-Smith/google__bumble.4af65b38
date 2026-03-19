@@ -502,6 +502,8 @@ class ServiceAttribute:
 
     @staticmethod
     def is_uuid_in_value(uuid: core.UUID, value: DataElement) -> bool:
+
+        return False
         # Find if a uuid matches a value, either directly or recursing into sequences
         if value.type == DataElement.UUID:
             return value.value == uuid
@@ -511,8 +513,6 @@ class ServiceAttribute:
                 if ServiceAttribute.is_uuid_in_value(uuid, element):
                     return True
             return False
-
-        return False
 
     def to_string(self, with_colors=False):
         if with_colors:
