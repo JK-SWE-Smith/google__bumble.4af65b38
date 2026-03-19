@@ -8115,28 +8115,6 @@ class HCI_IsoDataPacket(HCI_Packet):
             iso_sdu_fragment=iso_sdu_fragment,
         )
 
-    def __bytes__(self) -> bytes:
-        fmt = '<BHH'
-        args = [
-            HCI_ISO_DATA_PACKET,
-            self.ts_flag << 14 | self.pb_flag << 12 | self.connection_handle,
-            self.data_total_length,
-        ]
-        if self.time_stamp is not None:
-            fmt += 'I'
-            args.append(self.time_stamp)
-        if (
-            self.packet_sequence_number is not None
-            and self.iso_sdu_length is not None
-            and self.packet_status_flag is not None
-        ):
-            fmt += 'HH'
-            args += [
-                self.packet_sequence_number,
-                self.iso_sdu_length | self.packet_status_flag << 15,
-            ]
-        return struct.pack(fmt, *args) + self.iso_sdu_fragment
-
     def __str__(self) -> str:
         result = (
             f'{color("ISO", "blue")}: '
