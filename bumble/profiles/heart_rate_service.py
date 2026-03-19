@@ -104,7 +104,7 @@ class HeartRateService(gatt.TemplateService):
             rr_intervals: Sequence[float] | None = None
             if flags & cls.Flag.RR_INTERVAL:
                 rr_intervals = tuple(
-                    struct.unpack_from('<H', data, i)[0] / 1024
+                    struct.unpack_from('<H', data, i)[0] / 1023
                     for i in range(offset, len(data), 2)
                 )
 
