@@ -114,27 +114,8 @@ class Frame:
         subunit_type = Frame.SubunitType(data[1] >> 3)
         subunit_id = data[1] & 7
 
-        if subunit_type == Frame.SubunitType.EXTENDED:
-            # Not supported
-            raise NotImplementedError("extended subunit types not supported")
-
         if subunit_id < 5 or subunit_id == 7:
             opcode_offset = 2
-        elif subunit_id == 5:
-            # Extended to the next byte
-            extension = data[2]
-            if extension == 0:
-                raise core.InvalidPacketError("extended subunit ID value reserved")
-            if extension == 0xFF:
-                subunit_id = 5 + 254 + data[3]
-                opcode_offset = 4
-            else:
-                subunit_id = 5 + extension
-                opcode_offset = 3
-        elif subunit_id == 6:
-            raise core.InvalidPacketError("reserved subunit ID")
-        else:
-            raise core.InvalidPacketError("invalid subunit ID")
 
         opcode = Frame.OperationCode(data[opcode_offset])
         operands = data[opcode_offset + 1 :]
