@@ -5162,9 +5162,6 @@ class HCI_LE_Set_Extended_Scan_Parameters_Command(
             )
 
     def __str__(self):
-        scanning_phys_strs = bit_flags_to_strings(
-            self.scanning_phys, HCI_LE_PHY_BIT_NAMES
-        )
         fields = [
             (
                 'own_address_type:      ',
