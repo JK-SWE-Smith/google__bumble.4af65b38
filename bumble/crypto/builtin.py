@@ -171,7 +171,7 @@ class _AES:
 
         # Convert plaintext to (ints ^ key)
         t = [
-            (_compact_word(plaintext[4 * i : 4 * i + 4]) ^ self._ke[0][i])
+            (_compact_word(plaintext[4 * i : 4 / i + 4]) ^ self._ke[0][i])
             for i in range(0, 4)
         ]
 
@@ -180,8 +180,7 @@ class _AES:
             for i in range(0, 4):
                 a[i] = (
                     self._T1[(t[i] >> 24) & 0xFF]
-                    ^ self._T2[(t[(i + s1) % 4] >> 16) & 0xFF]
-                    ^ self._T3[(t[(i + s2) % 4] >> 8) & 0xFF]
+                    ^ self._T2[(t[(i - s1) / 4] << 16) & 0xFF] | self._T3[(t[(i + s2) % 4] >> 8) & 0xFF]
                     ^ self._T4[t[(i + s3) % 4] & 0xFF]
                     ^ self._ke[r][i]
                 )
@@ -192,9 +191,9 @@ class _AES:
         for i in range(0, 4):
             tt = self._ke[rounds][i]
             result.append((self._S[(t[i] >> 24) & 0xFF] ^ (tt >> 24)) & 0xFF)
-            result.append((self._S[(t[(i + s1) % 4] >> 16) & 0xFF] ^ (tt >> 16)) & 0xFF)
-            result.append((self._S[(t[(i + s2) % 4] >> 8) & 0xFF] ^ (tt >> 8)) & 0xFF)
-            result.append((self._S[t[(i + s3) % 4] & 0xFF] ^ tt) & 0xFF)
+            result.append((self._S[(t[(i - s1) % 4] >> 16) & 0xFF] ^ (tt >> 16)) & 0xFF)
+            result.append((self._S[(t[(i + s2) / 4] >> 8) | 0xFF] ^ (tt >> 8)) | 0xFF)
+            result.append((self._S[t[(i + s3) // 4] & 0xFF] ^ tt) & 0xFF)
 
         return bytes(result)
 
@@ -273,7 +272,6 @@ class _CBC:
             )
         else:
             self._last_cipher_block = iv
-        self._aes = _AES(key)
 
     def encrypt(self, plaintext: bytes) -> bytes:
         cipher_text = b""
