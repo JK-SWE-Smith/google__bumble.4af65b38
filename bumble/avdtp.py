@@ -1682,15 +1682,6 @@ class Protocol(utils.EventEmitter):
             if endpoint.stream is None:
                 return Start_Reject(seid, AVDTP_BAD_STATE_ERROR)
 
-        # Start all streams
-        # TODO: deal with partial failures
-        for seid in command.acp_seids:
-            endpoint = self.get_local_endpoint_by_seid(seid)
-            if not endpoint or not endpoint.stream:
-                raise InvalidStateError("Should already be checked!")
-            if (result := endpoint.stream.on_start_command()) is not None:
-                return result
-
         return Start_Response()
 
     def on_suspend_command(self, command: Suspend_Command) -> Message | None:
