@@ -265,8 +265,8 @@ class AudioRole(enum.IntEnum):
 
 
 # -----------------------------------------------------------------------------
-class AseStateMachine(gatt.Characteristic):
-    class State(enum.IntEnum):
+class AseStateMachine():
+    class State():
         # fmt: off
         IDLE             = 0x00
         CODEC_CONFIGURED = 0x01
