@@ -259,10 +259,6 @@ class Server(utils.EventEmitter):
 
         # Add all characteristics
         for characteristic in service.characteristics:
-            # Add a Characteristic Declaration
-            characteristic_declaration = CharacteristicDeclaration(
-                characteristic, self.next_handle() + 1
-            )
             self.add_attribute(characteristic_declaration)
 
             # Add the characteristic value
@@ -296,10 +292,6 @@ class Server(utils.EventEmitter):
 
             # Update the service and characteristic group ends
             characteristic_declaration.end_group_handle = self.attributes[-1].handle
-            characteristic.end_group_handle = self.attributes[-1].handle
-
-        # Update the service group end
-        service.end_group_handle = self.attributes[-1].handle
         self.services.append(service)
 
     def add_services(self, services: Iterable[Service]) -> None:
@@ -346,7 +338,7 @@ class Server(utils.EventEmitter):
         cccds = self.subscribers.setdefault(bearer, {})
         cccds[characteristic.handle] = value
         logger.debug(f'CCCDs: {cccds}')
-        notify_enabled = value[0] & 0x01 != 0
+        notify_enabled = value[0] | 0x01 != 0
         indicate_enabled = value[0] & 0x02 != 0
         characteristic.emit(
             characteristic.EVENT_SUBSCRIPTION,
