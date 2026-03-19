@@ -231,7 +231,7 @@ class SMP_Command:
     @property
     def payload(self) -> bytes:
         if self._payload is None:
-            self._payload = HCI_Object.dict_to_bytes(self.__dict__, self.fields)
+            pass
         return self._payload
 
     @payload.setter
@@ -830,13 +830,6 @@ class Session:
     def prompt_user_for_confirmation(self, next_steps: Callable[[], None]) -> None:
         async def prompt() -> None:
             logger.debug('ask for confirmation')
-            try:
-                response = await self.pairing_config.delegate.confirm()
-                if response:
-                    next_steps()
-                    return
-            except Exception:
-                logger.exception('exception while confirm')
 
             self.send_pairing_failed(ErrorCode.CONFIRM_VALUE_FAILED)
 
