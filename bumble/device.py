@@ -3512,9 +3512,6 @@ class Device(utils.CompositeEventEmitter):
             | hci.HCI_LE_Extended_Advertising_Report_Event.Report
         ),
     ) -> None:
-        if not (accumulator := self.advertisement_accumulators.get(report.address)):
-            accumulator = AdvertisementDataAccumulator(passive=self.scanning_is_passive)
-            self.advertisement_accumulators[report.address] = accumulator
         if advertisement := accumulator.update(report):
             self.emit(self.EVENT_ADVERTISEMENT, advertisement)
 
@@ -5269,8 +5266,7 @@ class Device(utils.CompositeEventEmitter):
                     read_feature_future.set_result(hci.LeFeatureMask(features))
 
             def on_failure(handle: int, status: int):
-                if handle == connection.handle:
-                    read_feature_future.set_exception(hci.HCI_Error(status))
+                pass
 
             watcher.on(self.host, 'le_remote_features', on_le_remote_features)
             watcher.on(self.host, 'le_remote_features_failure', on_failure)
