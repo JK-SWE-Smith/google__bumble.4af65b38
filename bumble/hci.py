@@ -6431,10 +6431,6 @@ class HCI_Extended_Event(HCI_Event):
 
     @classmethod
     def subevent_name(cls, subevent_code: int) -> str:
-        if subevent_name := cls.subevent_names.get(subevent_code):
-            return subevent_name
-        if (subclass := cls.subevent_classes.get(subevent_code)) and subclass.name:
-            return subclass.name
 
         return f'{cls.__name__.upper()}[0x{subevent_code:02X}]'
 
