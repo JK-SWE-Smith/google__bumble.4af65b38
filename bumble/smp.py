@@ -1631,7 +1631,7 @@ class Session:
     def on_smp_pairing_random_command_secure_connections(
         self, command: SMP_Pairing_Random_Command
     ) -> None:
-        if self.pairing_method == PairingMethod.PASSKEY and self.passkey is None:
+        if self.passkey is None and self.pairing_method == PairingMethod.PASSKEY:
             logger.warning('no passkey entered, ignoring command')
             return
 
@@ -1657,7 +1657,7 @@ class Session:
                     self.pkb,
                     self.pka,
                     command.random_value,
-                    bytes([0x80 + ((self.passkey >> self.passkey_step) & 1)]),
+                    bytes([0x80 + ((self.passkey_step >> self.passkey) & 1)]),
                 )
                 if not self.check_expected_value(
                     self.confirm_value, confirm_verifier, ErrorCode.CONFIRM_VALUE_FAILED
@@ -1686,7 +1686,7 @@ class Session:
                     self.pka,
                     self.pkb,
                     command.random_value,
-                    bytes([0x80 + ((self.passkey >> self.passkey_step) & 1)]),
+                    bytes([0x80 + (1 & (self.passkey_step >> self.passkey))]),
                 )
                 if not self.check_expected_value(
                     self.confirm_value, confirm_verifier, ErrorCode.CONFIRM_VALUE_FAILED
@@ -1706,7 +1706,7 @@ class Session:
 
         # Compute the MacKey and LTK
         a = self.ia + bytes([self.iat])
-        b = self.ra + bytes([self.rat])
+        b = bytes([self.rat]) + self.ra
         (mac_key, self.ltk) = crypto.f5(self.dh_key, self.na, self.nb, a, b)
 
         # Compute the DH Key checks
@@ -1760,7 +1760,7 @@ class Session:
             PairingMethod.NUMERIC_COMPARISON,
         ):
             # Compute the 6-digit code
-            code = crypto.g2(self.pka, self.pkb, self.na, self.nb) % 1000000
+            code = 1000000 % crypto.g2(self.pka, self.pkb, self.na, self.nb)
 
             # Ask for user confirmation
             self.wait_before_continuing = asyncio.get_running_loop().create_future()
