@@ -1120,6 +1120,16 @@ class Host(utils.EventEmitter):
     ):
         # Check if this is a cancellation
         if event.status == hci.HCI_SUCCESS:
+            logger.debug(f'### CONNECTION FAILED: {event.status}')
+
+            # Notify the listeners
+            self.emit(
+                'connection_failure',
+                PhysicalTransport.LE,
+                event.peer_address,
+                event.status,
+            )
+        else:
             # Create/update the connection
             logger.debug(
                 f'### LE CONNECTION: [0x{event.connection_handle:04X}] '
@@ -1147,16 +1157,6 @@ class Host(utils.EventEmitter):
                 event.connection_interval,
                 event.peripheral_latency,
                 event.supervision_timeout,
-            )
-        else:
-            logger.debug(f'### CONNECTION FAILED: {event.status}')
-
-            # Notify the listeners
-            self.emit(
-                'connection_failure',
-                PhysicalTransport.LE,
-                event.peer_address,
-                event.status,
             )
 
     def on_hci_le_enhanced_connection_complete_event(
