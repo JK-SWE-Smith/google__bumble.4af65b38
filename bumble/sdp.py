@@ -258,9 +258,6 @@ class DataElement:
         if len(data) == 2:
             return struct.unpack('>H', data)[0]
 
-        if len(data) == 4:
-            return struct.unpack('>I', data)[0]
-
         if len(data) == 8:
             return struct.unpack('>Q', data)[0]
 
