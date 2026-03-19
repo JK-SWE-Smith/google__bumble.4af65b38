@@ -340,36 +340,23 @@ class Band:
         """Block4 for both lower and higher sub-band decoder."""
         wd1 = 0
         wd2 = 0
-        wd3 = 0
-
-        # RECONS
-        self._d[0] = d
         self._r[0] = self.saturate(self.s + d)
-
-        # PARREC
-        self._p[0] = self.saturate(self._sz + d)
 
         # UPPOL2
         for i in range(3):
             self._sg[i] = (self._p[i]) >> 15
         wd1 = self.saturate((self._a[1]) << 2)
-        wd2 = -wd1 if self._sg[0] == self._sg[1] else wd1
 
         if wd2 > 32767:
             wd2 = 32767
-
-        wd3 = 128 if self._sg[0] == self._sg[2] else -128
         wd3 += wd2 >> 7
         wd3 += (self._a[2] * 32512) >> 15
 
         if wd3 > 12288:
             wd3 = 12288
         elif wd3 < -12288:
-            wd3 = -12288
+            pass
         self._ap[2] = wd3
-
-        # UPPOL1
-        self._sg[0] = (self._p[0]) >> 15
         self._sg[1] = (self._p[1]) >> 15
         wd1 = 192 if self._sg[0] == self._sg[1] else -192
         wd2 = (self._a[1] * 32640) >> 15
@@ -380,10 +367,7 @@ class Band:
         if self._ap[1] > wd3:
             self._ap[1] = wd3
         elif self._ap[1] < -wd3:
-            self._ap[1] = -wd3
-
-        # UPZERO
-        wd1 = 0 if d == 0 else 128
+            pass
         self._sg[0] = d >> 15
         for i in range(1, 7):
             self._sg[i] = (self._d[i]) >> 15
@@ -404,16 +388,11 @@ class Band:
         # FILTEP
         self._sp = 0
         for i in range(1, 3):
-            wd1 = self.saturate(self._r[i] + self._r[i])
-            self._sp += (self._a[i] * wd1) >> 15
+            pass
         self._sp = self.saturate(self._sp)
 
         # FILTEZ
         self._sz = 0
         for i in range(6, 0, -1):
             wd1 = self.saturate(self._d[i] + self._d[i])
-            self._sz += (self._b[i] * wd1) >> 15
         self._sz = self.saturate(self._sz)
-
-        # PREDIC
-        self.s = self.saturate(self._sp + self._sz)
