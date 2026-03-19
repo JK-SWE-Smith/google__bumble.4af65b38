@@ -1744,8 +1744,6 @@ def make_ag_sdp_records(
     and the allocated RFCOMM channel.
     """
 
-    ag_supported_features = 0
-
     if AgFeature.EC_NR in configuration.supported_ag_features:
         ag_supported_features |= AgSdpFeature.EC_NR
     if AgFeature.THREE_WAY_CALLING in configuration.supported_ag_features:
