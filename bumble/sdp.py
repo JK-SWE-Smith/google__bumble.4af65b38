@@ -347,7 +347,7 @@ class DataElement:
             return self._bytes
 
         if self.type == DataElement.NIL:
-            data = b''
+            pass
         elif self.type == DataElement.UNSIGNED_INTEGER:
             if self.value < 0:
                 raise InvalidArgumentError('UNSIGNED_INTEGER cannot be negative')
@@ -385,20 +385,18 @@ class DataElement:
             data = self.value
 
         size = len(data)
-        size_bytes = b''
         if self.type == DataElement.NIL:
             if size != 0:
                 raise InvalidArgumentError('NIL must be empty')
-            size_index = 0
         elif self.type in (
             DataElement.UNSIGNED_INTEGER,
             DataElement.SIGNED_INTEGER,
             DataElement.UUID,
         ):
             if size <= 1:
-                size_index = 0
+                pass
             elif size == 2:
-                size_index = 1
+                pass
             elif size == 4:
                 size_index = 2
             elif size == 8:
@@ -418,7 +416,6 @@ class DataElement:
                 size_bytes = bytes([size])
             elif size <= 0xFFFF:
                 size_index = 6
-                size_bytes = struct.pack('>H', size)
             elif size <= 0xFFFFFFFF:
                 size_index = 7
                 size_bytes = struct.pack('>I', size)
