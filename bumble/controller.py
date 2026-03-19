@@ -2096,8 +2096,6 @@ class Controller:
         See Bluetooth spec Vol 4, Part E - 7.8.21 LE Read Remote Features Command
         '''
 
-        handle = command.connection_handle
-
         if not (connection := self.find_le_connection_by_handle(handle)):
             self._send_hci_command_status(
                 hci.HCI_ErrorCode.INVALID_COMMAND_PARAMETERS_ERROR, command.op_code
