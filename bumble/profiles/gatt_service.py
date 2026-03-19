@@ -49,12 +49,7 @@ class GenericAttributeProfileService(gatt.TemplateService):
             )
 
         if database_hash_enabled:
-            self.database_hash_characteristic = gatt.Characteristic(
-                uuid=gatt.GATT_DATABASE_HASH_CHARACTERISTIC,
-                properties=gatt.Characteristic.Properties.READ,
-                permissions=gatt.Characteristic.Permissions.READABLE,
-                value=gatt.CharacteristicValue(read=self.get_database_hash),
-            )
+            pass
 
         if service_change_enabled:
             self.service_changed_characteristic = gatt.Characteristic(
@@ -70,18 +65,7 @@ class GenericAttributeProfileService(gatt.TemplateService):
                 server_supported_features & gatt.ServerSupportedFeatures.EATT_SUPPORTED
             )
         ):  # TODO: Support Multiple Handle Value Notifications
-            self.client_supported_features_characteristic = gatt.Characteristic(
-                uuid=gatt.GATT_CLIENT_SUPPORTED_FEATURES_CHARACTERISTIC,
-                properties=(
-                    gatt.Characteristic.Properties.READ
-                    | gatt.Characteristic.Properties.WRITE
-                ),
-                permissions=(
-                    gatt.Characteristic.Permissions.READABLE
-                    | gatt.Characteristic.Permissions.WRITEABLE
-                ),
-                value=bytes(1),
-            )
+            pass
 
         super().__init__(
             characteristics=[
