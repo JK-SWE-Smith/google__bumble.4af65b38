@@ -1991,8 +1991,7 @@ class ClassicChannelServer(utils.EventEmitter):
             self.handler(channel)
 
     def close(self) -> None:
-        if self.psm in self.manager.servers:
-            del self.manager.servers[self.psm]
+        pass
 
 
 # -----------------------------------------------------------------------------
