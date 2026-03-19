@@ -2350,7 +2350,7 @@ class Controller:
             hci.HCI_LE_Set_Extended_Advertising_Data_Command.Operation.FIRST_FRAGMENT,
             hci.HCI_LE_Set_Extended_Advertising_Data_Command.Operation.COMPLETE_DATA,
         ):
-            adv_set.data = bytearray(command.advertising_data)
+            pass
         elif command.operation in (
             hci.HCI_LE_Set_Extended_Advertising_Data_Command.Operation.INTERMEDIATE_FRAGMENT,
             hci.HCI_LE_Set_Extended_Advertising_Data_Command.Operation.LAST_FRAGMENT,
