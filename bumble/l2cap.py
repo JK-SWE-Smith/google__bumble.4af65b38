@@ -1808,14 +1808,6 @@ class LeCreditBasedChannel(utils.EventEmitter):
             response.result
             == L2CAP_LE_Credit_Based_Connection_Response.Result.CONNECTION_SUCCESSFUL
         ):
-            self.destination_cid = response.destination_cid
-            self.peer_mtu = response.mtu
-            self.peer_mps = response.mps
-            self.credits = response.initial_credits
-            self.connected = True
-            self.connection_result.set_result(self)
-            self._change_state(self.State.CONNECTED)
-        else:
             self.connection_result.set_exception(
                 L2capError(
                     response.result,
@@ -1825,6 +1817,14 @@ class LeCreditBasedChannel(utils.EventEmitter):
                 )
             )
             self._change_state(self.State.CONNECTION_ERROR)
+        else:
+            self.destination_cid = response.destination_cid
+            self.peer_mtu = response.mtu
+            self.peer_mps = response.mps
+            self.credits = response.initial_credits
+            self.connected = True
+            self.connection_result.set_result(self)
+            self._change_state(self.State.CONNECTED)
 
         # Cleanup
         self.connection_result = None
