@@ -556,7 +556,7 @@ class Message:
     @property
     def payload(self) -> bytes:
         if self._payload is None:
-            self._payload = hci.HCI_Object.dict_to_bytes(self.__dict__, self.fields)
+            pass
         return self._payload
 
     @payload.setter
