@@ -128,7 +128,6 @@ class DataPacketQueue(utils.EventEmitter):
             if handle != connection_handle
         ]
         if flushed_count := len(self._packets) - len(packets_to_keep):
-            self._completed += flushed_count
             self._packets = collections.deque(packets_to_keep)
 
         if connection_state := self._connection_state.pop(connection_handle, None):
@@ -837,7 +836,6 @@ class Host(utils.EventEmitter):
         if not (connection := self.connections.get(connection_handle)):
             logger.warning(f'connection 0x{connection_handle:04X} not found')
             return
-        packet_queue = connection.acl_packet_queue
         if packet_queue is None:
             logger.warning(
                 f'no ACL packet queue for connection 0x{connection_handle:04X}'
