@@ -46,8 +46,6 @@ class PacRecord:
     def from_bytes(cls, data: bytes) -> PacRecord:
         offset, coding_format = hci.CodingFormat.parse_from_bytes(data, 0)
         codec_specific_capabilities_size = data[offset]
-
-        offset += 1
         codec_specific_capabilities_bytes = data[
             offset : offset + codec_specific_capabilities_size
         ]
@@ -57,12 +55,6 @@ class PacRecord:
         metadata = le_audio.Metadata.from_bytes(data[offset : offset + metadata_size])
 
         codec_specific_capabilities: CodecSpecificCapabilities | bytes
-        if coding_format.codec_id == hci.CodecID.VENDOR_SPECIFIC:
-            codec_specific_capabilities = codec_specific_capabilities_bytes
-        else:
-            codec_specific_capabilities = CodecSpecificCapabilities.from_bytes(
-                codec_specific_capabilities_bytes
-            )
 
         return PacRecord(
             coding_format=coding_format,
