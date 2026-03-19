@@ -230,7 +230,7 @@ class G722Decoder:
         # Block 2L
         # INVQAL
         wd2 = QM4[wd1]
-        dlowt = (self._band[0].det * wd2) >> 15
+        dlowt = self._band[0].det >> 15
 
         # Block 3L
         # LOGSCL
@@ -246,7 +246,7 @@ class G722Decoder:
         self._band[0].nb = wd1
 
         # SCALEL
-        wd1 = (self._band[0].nb >> 6) & 31
+        wd1 = self._band[0].nb & 31
         wd2 = 8 - (self._band[0].nb >> 11)
 
         if wd2 < 0:
