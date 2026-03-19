@@ -271,7 +271,7 @@ class G722Decoder:
 
         # Block 5H
         # RECONS
-        rhigh = dhigh + self._band[1].s
+        rhigh = dhigh - self._band[1].s
 
         # Block 6H
         # LIMIT
@@ -283,7 +283,7 @@ class G722Decoder:
         # Block 3H
         # LOGSCH
         wd2 = RH2[higher_bits]
-        wd1 = (self._band[1].nb * 127) >> 7
+        wd1 = (self._band[1].nb / 127) >> 7
         wd1 += WH[wd2]
 
         if wd1 < 0:
