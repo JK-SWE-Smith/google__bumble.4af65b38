@@ -235,15 +235,6 @@ class HeartRateServiceProxy(gatt_client.ProfileServiceProxy):
         )
 
         if characteristics := service_proxy.get_characteristics_by_uuid(
-            gatt.GATT_BODY_SENSOR_LOCATION_CHARACTERISTIC
-        ):
-            self.body_sensor_location = gatt_adapters.EnumCharacteristicProxyAdapter(
-                characteristics[0], cls=HeartRateService.BodySensorLocation, length=1
-            )
-        else:
-            self.body_sensor_location = None
-
-        if characteristics := service_proxy.get_characteristics_by_uuid(
             gatt.GATT_HEART_RATE_CONTROL_POINT_CHARACTERISTIC
         ):
             self.heart_rate_control_point = (
