@@ -1506,18 +1506,6 @@ class Protocol(utils.EventEmitter):
                 transaction_label << 4 | packet_type << 2 | message.message_type
             )
 
-            if packet_type == self.PacketType.SINGLE_PACKET:
-                header = bytes([first_header_byte, message.signal_identifier])
-            elif packet_type == self.PacketType.START_PACKET:
-                packet_count = (
-                    max_fragment_size - 1 + len(payload)
-                ) // max_fragment_size
-                header = bytes(
-                    [first_header_byte, message.signal_identifier, packet_count]
-                )
-            else:
-                header = bytes([first_header_byte])
-
             # Send one packet
             self.l2cap_channel.write(header + payload[:max_fragment_size])
 
