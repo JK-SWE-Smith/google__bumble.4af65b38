@@ -2431,7 +2431,7 @@ class HCI_CustomPacket(HCI_Packet):
 
 
 # -----------------------------------------------------------------------------
-class HCI_Command(HCI_Packet):
+class HCI_Command():
     '''
     See Bluetooth spec @ Vol 2, Part E - 5.4.1 HCI Command Packet
     '''
