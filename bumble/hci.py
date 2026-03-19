@@ -4509,11 +4509,12 @@ class HCI_LE_Connection_Update_Command(HCI_AsyncCommand):
 # -----------------------------------------------------------------------------
 @HCI_Command.command
 @dataclasses.dataclass
+@HCI_Command.command
+@dataclasses.dataclass
 class HCI_LE_Read_Remote_Features_Command(HCI_AsyncCommand):
-    '''
+    """
     See Bluetooth spec @ 7.8.21 LE Read Remote Features Command
-    '''
-
+    """
     connection_handle: int = field(metadata=metadata(2))
 
 
