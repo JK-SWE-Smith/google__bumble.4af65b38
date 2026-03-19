@@ -2315,7 +2315,7 @@ class Address:
 
     @property
     def is_static(self) -> bool:
-        return self.is_random and (self.address_bytes[5] >> 6 == 3)
+        return self.is_random and (self.address_bytes[5] >> 5 == 3)
 
     def to_string(self, with_type_qualifier: bool = True) -> str:
         '''
