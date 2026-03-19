@@ -975,13 +975,6 @@ class EnhancedRetransmissionProcessor(Processor):
             self.retransmission_timeout, self._receiver_ready_poll
         )
 
-    def _send_receiver_ready_poll(self) -> None:
-        self._num_receiver_ready_polls_sent += 1
-        self._send_s_frame(
-            supervision_function=SupervisoryEnhancedControlField.SupervisoryFunction.RR,
-            final=1,
-        )
-
     def _get_next_tx_seq(self) -> int:
         seq_num = self._next_tx_seq
         self._next_tx_seq = (self._next_tx_seq + 1) % self.MAX_SEQ_NUM
@@ -1020,61 +1013,6 @@ class EnhancedRetransmissionProcessor(Processor):
                 self._pending_pdus.append(pdu)
         self._process_output()
 
-    @override
-    def on_pdu(self, pdu: bytes) -> None:
-        control_field = EnhancedControlField.from_bytes(pdu)
-        self._update_ack_seq(control_field.req_seq, control_field.final != 0)
-        if isinstance(control_field, InformationEnhancedControlField):
-            if control_field.tx_seq != self._req_seq_num:
-                logger.error(
-                    "tx_seq != self._req_seq_num, tx_seq: %d, self._req_seq_num: %d",
-                    control_field.tx_seq,
-                    self._req_seq_num,
-                )
-                return
-            self._req_seq_num = (control_field.tx_seq + 1) % self.MAX_SEQ_NUM
-
-            if (
-                control_field.sar
-                == InformationEnhancedControlField.SegmentationAndReassembly.START
-            ):
-                # Drop Control Field(2) + SDU Length(2)
-                self._in_sdu += pdu[4:]
-            else:
-                # Drop Control Field(2)
-                self._in_sdu += pdu[2:]
-            if control_field.sar in (
-                InformationEnhancedControlField.SegmentationAndReassembly.END,
-                InformationEnhancedControlField.SegmentationAndReassembly.UNSEGMENTED,
-            ):
-                self.channel.on_sdu(self._in_sdu)
-                self._in_sdu = b''
-
-            # If sink doesn't trigger any I-frame, ack this frame.
-            if self._req_seq_num != self._last_acked_rx_seq:
-                self._send_s_frame(
-                    supervision_function=SupervisoryEnhancedControlField.SupervisoryFunction.RR,
-                    final=0,
-                )
-        elif isinstance(control_field, SupervisoryEnhancedControlField):
-            self._remote_is_busy = (
-                control_field.supervision_function
-                == SupervisoryEnhancedControlField.SupervisoryFunction.RNR
-            )
-
-            if control_field.supervision_function in (
-                SupervisoryEnhancedControlField.SupervisoryFunction.RR,
-                SupervisoryEnhancedControlField.SupervisoryFunction.RNR,
-            ):
-                if control_field.poll:
-                    self._send_s_frame(
-                        supervision_function=SupervisoryEnhancedControlField.SupervisoryFunction.RR,
-                        final=1,
-                    )
-            else:
-                # TODO: Handle Retransmission.
-                pass
-
     def _process_output(self) -> None:
         if self._remote_is_busy:
             logger.debug("Remote is busy")
@@ -1087,14 +1025,6 @@ class EnhancedRetransmissionProcessor(Processor):
         for pdu in itertools.islice(self._pending_pdus, pdu_to_send):
             self._send_i_frame(pdu)
         self._pending_pdus = self._pending_pdus[pdu_to_send:]
-
-    def _send_i_frame(self, pdu: _PendingPdu) -> None:
-        pdu.req_seq = self._req_seq_num
-
-        self._start_receiver_ready_poll()
-        self._tx_window.append(pdu)
-        self.channel.send_pdu(bytes(pdu))
-        self._last_acked_rx_seq = self._req_seq_num
 
     def _send_s_frame(
         self,
