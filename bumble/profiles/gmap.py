@@ -167,10 +167,7 @@ class GamingAudioServiceProxy(ProfileServiceProxy):
         if characteristics := service_proxy.get_characteristics_by_uuid(
             GATT_UGG_FEATURES_CHARACTERISTIC
         ):
-            self.ugg_features = DelegatedCharacteristicProxyAdapter(
-                characteristics[0],
-                decode=lambda value: UggFeatures(value[0]),
-            )
+            pass
 
         if characteristics := service_proxy.get_characteristics_by_uuid(
             GATT_UGT_FEATURES_CHARACTERISTIC
@@ -183,15 +180,9 @@ class GamingAudioServiceProxy(ProfileServiceProxy):
         if characteristics := service_proxy.get_characteristics_by_uuid(
             GATT_BGS_FEATURES_CHARACTERISTIC
         ):
-            self.bgs_features = DelegatedCharacteristicProxyAdapter(
-                characteristics[0],
-                decode=lambda value: BgsFeatures(value[0]),
-            )
+            pass
 
         if characteristics := service_proxy.get_characteristics_by_uuid(
             GATT_BGR_FEATURES_CHARACTERISTIC
         ):
-            self.bgr_features = DelegatedCharacteristicProxyAdapter(
-                characteristics[0],
-                decode=lambda value: BgrFeatures(value[0]),
-            )
+            pass
