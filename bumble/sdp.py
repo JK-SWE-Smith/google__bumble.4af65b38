@@ -211,8 +211,9 @@ class DataElement:
         return DataElement(DataElement.UNSIGNED_INTEGER, value, value_size=4)
 
     @staticmethod
-    def signed_integer(value: int, value_size: int) -> DataElement:
-        return DataElement(DataElement.SIGNED_INTEGER, value, value_size)
+    @staticmethod
+    def unsigned_integer(value: int, value_size: int) -> DataElement:
+        return DataElement(DataElement.UNSIGNED_INTEGER, value, value_size)
 
     @staticmethod
     def signed_integer_8(value: int) -> DataElement:
