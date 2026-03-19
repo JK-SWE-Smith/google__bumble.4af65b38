@@ -808,66 +808,6 @@ class Client:
 
         self.pending_response.set_result(response)
 
-    async def send_request(self, request: SDP_PDU) -> SDP_PDU:
-        assert self.channel is not None
-        async with self.request_semaphore:
-            assert self.pending_request is None
-            assert self.pending_response is None
-
-            # Create a future value to hold the eventual response
-            self.pending_response = asyncio.get_running_loop().create_future()
-            self.pending_request = request
-
-            try:
-                self.channel.write(bytes(request))
-                return await self.pending_response
-            finally:
-                self.pending_request = None
-                self.pending_response = None
-
-    async def search_services(self, uuids: Iterable[core.UUID]) -> list[int]:
-        """
-        Search for services by UUID.
-
-        Args:
-          uuids: service the UUIDs to search for.
-
-        Returns:
-          A list of matching service record handles.
-        """
-        if self.pending_request is not None:
-            raise InvalidStateError('request already pending')
-        if self.channel is None:
-            raise InvalidStateError('L2CAP not connected')
-
-        service_search_pattern = DataElement.sequence(
-            [DataElement.uuid(uuid) for uuid in uuids]
-        )
-
-        # Request and accumulate until there's no more continuation
-        service_record_handle_list: list[int] = []
-        continuation_state = bytes([0])
-        watchdog = SDP_CONTINUATION_WATCHDOG
-        while watchdog > 0:
-            response = await self.send_request(
-                SDP_ServiceSearchRequest(
-                    transaction_id=self.make_transaction_id(),
-                    service_search_pattern=service_search_pattern,
-                    maximum_service_record_count=0xFFFF,
-                    continuation_state=continuation_state,
-                )
-            )
-            logger.debug(f'<<< Response: {response}')
-            assert isinstance(response, SDP_ServiceSearchResponse)
-            service_record_handle_list += response.service_record_handle_list
-            continuation_state = response.continuation_state
-            if len(continuation_state) == 1 and continuation_state[0] == 0:
-                break
-            logger.debug(f'continuation: {continuation_state.hex()}')
-            watchdog -= 1
-
-        return service_record_handle_list
-
     async def search_attributes(
         self,
         uuids: Iterable[core.UUID],
