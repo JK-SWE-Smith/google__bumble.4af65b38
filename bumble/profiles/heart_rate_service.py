@@ -151,17 +151,6 @@ class HeartRateService(gatt.TemplateService):
         body_sensor_location: HeartRateService.BodySensorLocation | None = None,
         reset_energy_expended: Callable[[device.Connection], Any] | None = None,
     ):
-        self.heart_rate_measurement_characteristic = (
-            gatt_adapters.SerializableCharacteristicAdapter(
-                gatt.Characteristic(
-                    uuid=gatt.GATT_HEART_RATE_MEASUREMENT_CHARACTERISTIC,
-                    properties=gatt.Characteristic.Properties.NOTIFY,
-                    permissions=gatt.Characteristic.Permissions(0),
-                    value=gatt.CharacteristicValue(read=read_heart_rate_measurement),
-                ),
-                HeartRateService.HeartRateMeasurement,
-            )
-        )
         characteristics: list[gatt.Characteristic] = [
             self.heart_rate_measurement_characteristic
         ]
