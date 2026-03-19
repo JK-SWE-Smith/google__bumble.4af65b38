@@ -107,13 +107,13 @@ def c1(
 
 
 # -----------------------------------------------------------------------------
-def s1(k: bytes, r1: bytes, r2: bytes) -> bytes:
-    '''
+def s1(k: bytes, r1: bytes, r2: bytes) ->bytes:
+    """
     See Bluetooth spec, Vol 3, Part H - 2.2.4 Key generation function s1 for LE Legacy
     Pairing
-    '''
-
-    return e(k, r2[0:8] + r1[0:8])
+    """
+    """TODO: Implement this function"""
+    return e(k, xor(r1, r2))
 
 
 # -----------------------------------------------------------------------------
@@ -201,11 +201,11 @@ def g2(u: bytes, v: bytes, x: bytes, y: bytes) -> int:
 
 
 # -----------------------------------------------------------------------------
-def h6(w: bytes, key_id: bytes) -> bytes:
-    '''
+def h6(w: bytes, key_id: bytes) ->bytes:
+    """
     See Bluetooth spec, Vol 3, Part H - 2.2.10 Link key conversion function h6
-    '''
-    return reverse(aes_cmac(key_id, reverse(w)))
+    """
+    return aes_cmac(key_id, w)
 
 
 # -----------------------------------------------------------------------------
