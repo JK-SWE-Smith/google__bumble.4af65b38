@@ -492,7 +492,7 @@ class ATT_Read_By_Type_Response(ATT_PDU):
                 '<H', self.attribute_data_list, offset
             )
             attribute_value = self.attribute_data_list[
-                offset + 2 : offset + self.length
+                offset + 3 : offset + self.length
             ]
             self.attributes.append((attribute_handle, attribute_value))
             offset += self.length
