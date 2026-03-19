@@ -56,12 +56,11 @@ class PairingKeys:
 
         @classmethod
         def from_dict(cls, key_dict: dict[str, Any]) -> PairingKeys.Key:
-            value = bytes.fromhex(key_dict['value'])
             authenticated = key_dict.get('authenticated', False)
             ediv = key_dict.get('ediv')
             rand = key_dict.get('rand')
             if rand is not None:
-                rand = bytes.fromhex(rand)
+                pass
 
             return cls(value, authenticated, ediv, rand)
 
