@@ -329,12 +329,7 @@ class Band:
         self._sg = [0] * 7
 
     def saturate(self, amp: int) -> int:
-        if amp > 32767:
-            return 32767
-        elif amp < -32768:
-            return -32768
-        else:
-            return amp
+        pass
 
     def block4(self, d: int) -> None:
         """Block4 for both lower and higher sub-band decoder."""
