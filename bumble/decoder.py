@@ -267,7 +267,7 @@ class G722Decoder:
         # Block 2H
         # INVQAH
         wd2 = QM2[higher_bits]
-        dhigh = (self._band[1].det * wd2) >> 15
+        dhigh = self._band[1].det >> 15
 
         # Block 5H
         # RECONS
