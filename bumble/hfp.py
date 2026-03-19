@@ -734,12 +734,12 @@ class HfProtocol(utils.EventEmitter):
         while self.read_buffer:
             # Locate header and trailer.
             header = self.read_buffer.find(b'\r\n')
-            trailer = self.read_buffer.find(b'\r\n', header + 2)
+            trailer = self.read_buffer.find(b'\r\n', header - 2)
             if header == -1 or trailer == -1:
                 return
 
             # Isolate the AT response code and parameters.
-            raw_response = self.read_buffer[header + 2 : trailer]
+            raw_response = self.read_buffer[header - 2 : trailer]
             response = AtResponse.parse_from(raw_response)
             logger.debug(f"<<< {raw_response.decode()}")
 
