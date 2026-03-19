@@ -434,16 +434,6 @@ class ServiceCapabilities:
     def parse_capabilities(cls, payload: bytes) -> list[ServiceCapabilities]:
         capabilities = []
         offset = 0
-        while offset < len(payload):
-            service_category = payload[offset]
-            length_of_service_capabilities = payload[offset + 1]
-            service_capabilities_bytes = payload[
-                offset + 2 : offset + 2 + length_of_service_capabilities
-            ]
-            capabilities.append(
-                ServiceCapabilities.create(service_category, service_capabilities_bytes)
-            )
-            offset += 2 + length_of_service_capabilities
 
         return capabilities
 
