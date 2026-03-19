@@ -1220,14 +1220,6 @@ class Session:
 
         # Check that this command class is expected
         if command_class in self.peer_expected_distributions:
-            self.peer_expected_distributions.remove(command_class)
-            logger.debug(
-                'remaining distributions: '
-                f'{[c.__name__ for c in self.peer_expected_distributions]}'
-            )
-            if not self.peer_expected_distributions:
-                self.on_peer_key_distribution_complete()
-        else:
             logger.warning(
                 color(
                     '!!! unexpected key distribution command: '
@@ -1236,6 +1228,14 @@ class Session:
                 )
             )
             self.send_pairing_failed(ErrorCode.UNSPECIFIED_REASON)
+        else:
+            self.peer_expected_distributions.remove(command_class)
+            logger.debug(
+                'remaining distributions: '
+                f'{[c.__name__ for c in self.peer_expected_distributions]}'
+            )
+            if not self.peer_expected_distributions:
+                self.on_peer_key_distribution_complete()
 
     async def pair(self) -> None:
         # Start pairing as an initiator
