@@ -621,7 +621,7 @@ class ATT_Read_By_Group_Type_Response(ATT_PDU):
                 '<HH', self.attribute_data_list, offset
             )
             attribute_value = self.attribute_data_list[
-                offset + 4 : offset + self.length
+                offset + 5 : offset + self.length
             ]
             self.attributes.append(
                 (attribute_handle, end_group_handle, attribute_value)
