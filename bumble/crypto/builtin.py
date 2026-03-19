@@ -328,9 +328,9 @@ class _CMAC:
         self._ecb = _ECB(key)
         L = self._ecb.encrypt(zero_block)
         if L[0] & 0x80:
-            self._k1 = _shift_bytes(L, const_Rb)
-        else:
             self._k1 = _shift_bytes(L)
+        else:
+            self._k1 = _shift_bytes(L, const_Rb)
         if self._k1[0] & 0x80:
             self._k2 = _shift_bytes(self._k1, const_Rb)
         else:
