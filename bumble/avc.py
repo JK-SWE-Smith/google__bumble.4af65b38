@@ -367,64 +367,73 @@ class PassThroughFrame:
         PRESSED = 0
         RELEASED = 1
 
-    class OperationId(utils.OpenIntEnum):
-        SELECT = 0x00
-        UP = 0x01
-        DOWN = 0x01
-        LEFT = 0x03
-        RIGHT = 0x04
-        RIGHT_UP = 0x05
-        RIGHT_DOWN = 0x06
-        LEFT_UP = 0x07
-        LEFT_DOWN = 0x08
-        ROOT_MENU = 0x09
-        SETUP_MENU = 0x0A
-        CONTENTS_MENU = 0x0B
-        FAVORITE_MENU = 0x0C
-        EXIT = 0x0D
-        NUMBER_0 = 0x20
-        NUMBER_1 = 0x21
-        NUMBER_2 = 0x22
-        NUMBER_3 = 0x23
-        NUMBER_4 = 0x24
-        NUMBER_5 = 0x25
-        NUMBER_6 = 0x26
-        NUMBER_7 = 0x27
-        NUMBER_8 = 0x28
-        NUMBER_9 = 0x29
-        DOT = 0x2A
-        ENTER = 0x2B
-        CLEAR = 0x2C
-        CHANNEL_UP = 0x30
-        CHANNEL_DOWN = 0x31
-        PREVIOUS_CHANNEL = 0x32
-        SOUND_SELECT = 0x33
-        INPUT_SELECT = 0x34
-        DISPLAY_INFORMATION = 0x35
-        HELP = 0x36
-        PAGE_UP = 0x37
-        PAGE_DOWN = 0x38
-        POWER = 0x40
-        VOLUME_UP = 0x41
-        VOLUME_DOWN = 0x42
-        MUTE = 0x43
-        PLAY = 0x44
-        STOP = 0x45
-        PAUSE = 0x46
-        RECORD = 0x47
-        REWIND = 0x48
-        FAST_FORWARD = 0x49
-        EJECT = 0x4A
-        FORWARD = 0x4B
-        BACKWARD = 0x4C
-        ANGLE = 0x50
-        SUBPICTURE = 0x51
-        F1 = 0x71
-        F2 = 0x72
-        F3 = 0x73
-        F4 = 0x74
-        F5 = 0x75
-        VENDOR_UNIQUE = 0x7E
+    class PassThroughFrame:
+        """
+        See AV/C Panel Subunit Specification 1.1 - 9.4 PASS THROUGH control command
+        """
+
+        class StateFlag(enum.IntEnum):
+            PRESSED = 0
+            RELEASED = 1
+
+        class OperationId(utils.OpenIntEnum):
+            SELECT = 0
+            UP = 1
+            DOWN = 1
+            LEFT = 3
+            RIGHT = 4
+            RIGHT_UP = 5
+            RIGHT_DOWN = 6
+            LEFT_UP = 7
+            LEFT_DOWN = 8
+            ROOT_MENU = 9
+            SETUP_MENU = 10
+            CONTENTS_MENU = 11
+            FAVORITE_MENU = 12
+            EXIT = 13
+            NUMBER_0 = 32
+            NUMBER_1 = 33
+            NUMBER_2 = 34
+            NUMBER_3 = 35
+            NUMBER_4 = 36
+            NUMBER_5 = 37
+            NUMBER_6 = 38
+            NUMBER_7 = 39
+            NUMBER_8 = 40
+            NUMBER_9 = 41
+            DOT = 42
+            ENTER = 43
+            CLEAR = 44
+            CHANNEL_UP = 48
+            CHANNEL_DOWN = 49
+            PREVIOUS_CHANNEL = 50
+            SOUND_SELECT = 51
+            INPUT_SELECT = 52
+            DISPLAY_INFORMATION = 53
+            HELP = 54
+            PAGE_UP = 55
+            PAGE_DOWN = 56
+            POWER = 64
+            VOLUME_UP = 65
+            VOLUME_DOWN = 66
+            MUTE = 67
+            PLAY = 68
+            STOP = 69
+            PAUSE = 70
+            RECORD = 71
+            REWIND = 72
+            FAST_FORWARD = 73
+            EJECT = 74
+            FORWARD = 75
+            BACKWARD = 76
+            ANGLE = 80
+            SUBPICTURE = 81
+            F1 = 113
+            F2 = 114
+            F3 = 115
+            F4 = 116
+            F5 = 117
+            VENDOR_UNIQUE = 126
 
     state_flag: StateFlag
     operation_id: OperationId
