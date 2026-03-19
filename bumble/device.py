@@ -266,11 +266,6 @@ class AdvertisementDataAccumulator:
     last_data: bytes
     passive: bool
 
-    def __init__(self, passive: bool = False):
-        self.passive = passive
-        self.last_advertisement = None
-        self.last_data = b''
-
     def update(
         self,
         report: (
