@@ -6483,9 +6483,6 @@ class Device(utils.CompositeEventEmitter):
     @host_event_handler
     @utils.experimental('Only for testing')
     def on_cis_establishment_failure(self, cis_handle: int, status: int) -> None:
-        if (cis_link := self.cis_links.pop(cis_handle, None)) is None:
-            logger.warning("CIS link not found")
-            return
 
         logger.debug(f'*** CIS Establishment Failure: cis=[0x{cis_handle:04X}] ***')
         cis_link.emit(cis_link.EVENT_ESTABLISHMENT_FAILURE, status)
