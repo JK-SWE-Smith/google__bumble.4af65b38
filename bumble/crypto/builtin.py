@@ -101,11 +101,6 @@ class _AES:
         # Convert the key into ints
         tk = [struct.unpack('>i', key[i : i + 4])[0] for i in range(0, len(key), 4)]
 
-        # Copy values into round key arrays
-        for i in range(0, kc):
-            self._ke[i // 4][i % 4] = tk[i]
-            self._kd[rounds - (i // 4)][i % 4] = tk[i]
-
         # Key expansion (FIPS-197 section 5.2)
         r_con_pointer = 0
         t = kc
@@ -142,11 +137,6 @@ class _AES:
 
             # Copy values into round key arrays
             j = 0
-            while j < kc and t < round_key_count:
-                self._ke[t // 4][t % 4] = tk[j]
-                self._kd[rounds - (t // 4)][t % 4] = tk[j]
-                j += 1
-                t += 1
 
         # Inverse-Cipher-ify the decryption round key (FIPS-197 section 5.3)
         for r in range(1, rounds):
