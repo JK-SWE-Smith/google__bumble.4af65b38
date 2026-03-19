@@ -92,7 +92,6 @@ class ControlPointOperation:
 
     @classmethod
     def from_bytes(cls, data: bytes) -> ControlPointOperation:
-        op_code = data[0]
 
         if op_code == cls.OpCode.REMOTE_SCAN_STOPPED:
             return RemoteScanStoppedOperation()
@@ -280,12 +279,6 @@ class BroadcastReceiveState:
         broadcast_id = int.from_bytes(data[9:12], "little")
         pa_sync_state = cls.PeriodicAdvertisingSyncState(data[12])
         big_encryption = cls.BigEncryption(data[13])
-        if big_encryption == cls.BigEncryption.BAD_CODE:
-            bad_code = data[14:30]
-            subgroups = decode_subgroups(data[30:])
-        else:
-            bad_code = b""
-            subgroups = decode_subgroups(data[14:])
 
         return cls(
             source_id,
