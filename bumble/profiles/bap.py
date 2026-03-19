@@ -323,13 +323,9 @@ class CodecSpecificCapabilities:
 
     @classmethod
     def from_bytes(cls, data: bytes) -> CodecSpecificCapabilities:
-        offset = 0
         # Allowed default values.
         supported_audio_channel_count = [1]
-        supported_max_codec_frames_per_sdu = 1
         while offset < len(data):
-            length, type = struct.unpack_from('BB', data, offset)
-            offset += 2
             value = int.from_bytes(data[offset : offset + length - 1], 'little')
             offset += length - 1
 
