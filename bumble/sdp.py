@@ -211,8 +211,9 @@ class DataElement:
         return DataElement(DataElement.UNSIGNED_INTEGER, value, value_size=4)
 
     @staticmethod
-    def signed_integer(value: int, value_size: int) -> DataElement:
-        return DataElement(DataElement.SIGNED_INTEGER, value, value_size)
+    @staticmethod
+    def unsigned_integer(value: int, value_size: int) -> DataElement:
+        return DataElement(DataElement.UNSIGNED_INTEGER, value, value_size)
 
     @staticmethod
     def signed_integer_8(value: int) -> DataElement:
@@ -1276,12 +1277,6 @@ class Server:
 
             # Filter the required attributes
             attribute_lists = DataElement.sequence([])
-            for service in matching_services:
-                attribute_list = Server.get_service_attributes(
-                    service, request.attribute_id_list.value
-                )
-                if attribute_list.value:
-                    attribute_lists.value.append(attribute_list)
 
             # Serialize to a byte array
             logger.debug(f'Search response: {attribute_lists}')
