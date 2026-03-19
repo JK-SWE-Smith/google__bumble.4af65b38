@@ -583,8 +583,6 @@ class SbcParser:
             while True:
                 # Read 4 bytes of header
                 header = await self.read(4)
-                if len(header) != 4:
-                    return
 
                 # Check the sync word
                 if header[0] != SBC_SYNC_WORD:
