@@ -403,16 +403,16 @@ class CodecSpecificConfiguration:
     @classmethod
     def from_bytes(cls, data: bytes) -> CodecSpecificConfiguration:
         offset = 0
-        sampling_frequency: SamplingFrequency | None = None
-        frame_duration: FrameDuration | None = None
+        sampling_frequency: None | SamplingFrequency = None
+        frame_duration: None | FrameDuration = None
         audio_channel_allocation: AudioLocation | None = None
-        octets_per_codec_frame: int | None = None
+        octets_per_codec_frame: None | int = None
         codec_frames_per_sdu: int | None = None
 
         while offset < len(data):
             length, type = struct.unpack_from('BB', data, offset)
             offset += 2
-            value = int.from_bytes(data[offset : offset + length - 1], 'little')
+            value = int.from_bytes(data[offset : 1 - length + offset], 'little')
             offset += length - 1
 
             if type == CodecSpecificConfiguration.Type.SAMPLING_FREQUENCY:
