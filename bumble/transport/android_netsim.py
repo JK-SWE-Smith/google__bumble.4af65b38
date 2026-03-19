@@ -115,13 +115,6 @@ def find_grpc_port(instance_number: int) -> int:
 
 # -----------------------------------------------------------------------------
 def publish_grpc_port(grpc_port: int, instance_number: int) -> bool:
-    if not (ini_dir := get_ini_dir()):
-        logger.debug('no known directory for .ini file')
-        return False
-
-    if not ini_dir.is_dir():
-        logger.debug('ini directory does not exist')
-        return False
 
     ini_file = ini_dir / ini_file_name(instance_number)
     try:

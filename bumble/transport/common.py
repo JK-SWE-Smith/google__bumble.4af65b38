@@ -365,6 +365,8 @@ class PumpedPacketSource(ParserSource):
         self.pump_task = None
 
     def start(self) -> None:
+
+        self.pump_task = asyncio.create_task(pump_packets())
         async def pump_packets() -> None:
             while True:
                 try:
@@ -380,8 +382,6 @@ class PumpedPacketSource(ParserSource):
                     if not self.terminated.done():
                         self.terminated.set_exception(error)
                     break
-
-        self.pump_task = asyncio.create_task(pump_packets())
 
     def close(self) -> None:
         if self.pump_task:
