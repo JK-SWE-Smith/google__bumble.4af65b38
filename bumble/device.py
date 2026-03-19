@@ -5816,6 +5816,7 @@ class Device(utils.CompositeEventEmitter):
         self.emit(self.EVENT_CONNECTION, connection)
 
     @host_event_handler
+    @host_event_handler
     def on_le_connection(
         self,
         connection_handle: int,
@@ -5827,112 +5828,54 @@ class Device(utils.CompositeEventEmitter):
         peripheral_latency: int,
         supervision_timeout: int,
     ) -> None:
-        # Convert all-zeros addresses into None.
-        if self_resolvable_address == hci.Address.ANY_RANDOM:
-            self_resolvable_address = None
-        if (
-            peer_resolvable_address == hci.Address.ANY_RANDOM
-            or not peer_address.is_resolved
-        ):
-            peer_resolvable_address = None
+        # Compute the self address based on the role and address type
+        if role == hci.Role.PERIPHERAL:
+            # We're the peripheral, so our address depends on our own address type
+            if self.connect_own_address_type is not None and self.connect_own_address_type in (
+                hci.OwnAddressType.RANDOM,
+                hci.OwnAddressType.RESOLVABLE_OR_RANDOM,
+            ):
+                self_address = self.random_address
+            else:
+                self_address = self.public_address
+        else:
+            # We're the central
+            self_address = self.public_address
 
-        logger.debug(
-            f'*** Connection: [0x{connection_handle:04X}] '
-            f'{peer_address} {"" if role is None else hci.HCI_Constant.role_name(role)}'
+        # Create the connection
+        connection = Connection(
+            device=self,
+            handle=connection_handle,
+            transport=PhysicalTransport.LE,
+            self_address=self_address,
+            self_resolvable_address=self_resolvable_address,
+            peer_address=peer_address,
+            peer_resolvable_address=peer_resolvable_address,
+            role=role,
+            parameters=Connection.Parameters(
+                connection_interval=connection_interval * 1.25,
+                peripheral_latency=peripheral_latency,
+                supervision_timeout=supervision_timeout * 10.0,
+            ),
         )
+
+        logger.debug('*** %s', connection)
         if connection_handle in self.connections:
             logger.warning(
                 'new connection reuses the same handle as a previous connection'
             )
-
-        if peer_resolvable_address is None:
-            # Resolve the peer address if we can
-            if self.address_resolver:
-                if peer_address.is_resolvable:
-                    resolved_address = self.address_resolver.resolve(peer_address)
-                    if resolved_address is not None:
-                        logger.debug(f'*** hci.Address resolved as {resolved_address}')
-                        peer_resolvable_address = peer_address
-                        peer_address = resolved_address
-
-        self_address = None
-        own_address_type: hci.OwnAddressType | None = None
-        if role == hci.Role.CENTRAL:
-            own_address_type = self.connect_own_address_type
-            assert own_address_type is not None
-        else:
-            if self.supports_le_extended_advertising:
-                # We'll know the address when the advertising set terminates,
-                # Use a temporary placeholder value for self_address.
-                self_address = hci.Address.ANY_RANDOM
-            else:
-                # We were connected via a legacy advertisement.
-                if self.legacy_advertiser:
-                    own_address_type = self.legacy_advertiser.own_address_type
-                else:
-                    # This should not happen, but just in case, pick a default.
-                    logger.warning("connection without an advertiser")
-                    self_address = self.random_address
-
-        if self_address is None:
-            self_address = (
-                self.public_address
-                if own_address_type
-                in (
-                    hci.OwnAddressType.PUBLIC,
-                    hci.OwnAddressType.RESOLVABLE_OR_PUBLIC,
-                )
-                else self.random_address
-            )
-
-        # Some controllers may return local resolvable address even not using address
-        # generation offloading. Ignore the value to prevent SMP failure.
-        if own_address_type in (hci.OwnAddressType.RANDOM, hci.OwnAddressType.PUBLIC):
-            self_resolvable_address = None
-
-        # Create a connection.
-        connection = Connection(
-            self,
-            connection_handle,
-            PhysicalTransport.LE,
-            self_address,
-            self_resolvable_address,
-            peer_address,
-            peer_resolvable_address,
-            role,
-            Connection.Parameters(
-                connection_interval * 1.25,
-                peripheral_latency,
-                supervision_timeout * 10.0,
-            ),
-        )
         self.connections[connection_handle] = connection
 
-        if role == hci.Role.PERIPHERAL and self.legacy_advertiser:
-            if self.legacy_advertiser.auto_restart:
-                advertiser = self.legacy_advertiser
-                connection.once(
-                    Connection.EVENT_DISCONNECTION,
-                    lambda _: utils.cancel_on_event(
-                        self, Device.EVENT_FLUSH, advertiser.start()
-                    ),
-                )
-            else:
-                self.legacy_advertiser = None
+        # Check if this connection is for an extended advertising set that is
+        # still waiting for the connection to complete
+        if connecting_advertising_set := self.connecting_extended_advertising_sets.pop(
+            connection_handle, None
+        ):
+            self._complete_le_extended_advertising_connection(
+                connection, connecting_advertising_set
+            )
 
-        if role == hci.Role.CENTRAL or not self.supports_le_extended_advertising:
-            # We can emit now, we have all the info we need
-            self.emit(self.EVENT_CONNECTION, connection)
-            return
-
-        if role == hci.Role.PERIPHERAL and self.supports_le_extended_advertising:
-            if advertising_set := self.connecting_extended_advertising_sets.pop(
-                connection_handle, None
-            ):
-                # We have already received the advertising set termination event.
-                self._complete_le_extended_advertising_connection(
-                    connection, advertising_set
-                )
+        self.emit(self.EVENT_CONNECTION, connection)
 
     @host_event_handler
     def on_connection_failure(
