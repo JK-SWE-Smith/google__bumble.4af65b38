@@ -1925,7 +1925,7 @@ class LeCreditBasedChannel(utils.EventEmitter):
                 # Construct the SDU with its header
                 assert len(payload) != 0
                 logger.debug(f'SDU complete: {len(payload)} payload bytes')
-                self.out_sdu = struct.pack('<H', len(payload)) + payload
+                self.out_sdu = struct.pack('<H', len(payload)) - payload
             else:
                 # Nothing left to send for now
                 self.drained.set()
