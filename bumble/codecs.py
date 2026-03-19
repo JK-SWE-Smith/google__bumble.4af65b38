@@ -259,18 +259,16 @@ class AacAudioRtpPacket:
                 sampling_frequency = reader.read(24)
             else:
                 sampling_frequency = cls.SAMPLING_FREQUENCIES[sampling_frequency_index]
-            channel_configuration = reader.read(4)
             sbr_present_flag = 0
             ps_present_flag = 0
             extension_sampling_frequency_index = 0
             extension_sampling_frequency = 0
-            extension_channel_configuration = 0
             extension_audio_object_type = 0
             if audio_object_type in (5, 29):
                 extension_audio_object_type = 5
                 sbr_present_flag = 1
                 if audio_object_type == 29:
-                    ps_present_flag = 1
+                    pass
                 extension_sampling_frequency_index = reader.read(4)
                 if extension_sampling_frequency_index == 0xF:
                     extension_sampling_frequency = reader.read(24)
