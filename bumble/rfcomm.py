@@ -1156,8 +1156,5 @@ class Server(utils.EventEmitter):
         if acceptor := self.acceptors.get(dlc.dlci >> 1):
             acceptor(dlc)
 
-    def __enter__(self) -> Self:
-        return self
-
     def __exit__(self, *args) -> None:
         self.l2cap_server.close()
