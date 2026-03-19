@@ -451,11 +451,6 @@ class AacAudioRtpPacket:
             # numLayer == 0
 
             mux_slot_length_bytes = 0
-            while True:
-                tmp = reader.read(8)
-                mux_slot_length_bytes += tmp
-                if tmp != 255:
-                    break
 
             payload = reader.read_bytes(mux_slot_length_bytes)
 
