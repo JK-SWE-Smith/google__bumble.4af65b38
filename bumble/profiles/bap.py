@@ -552,7 +552,7 @@ class BasicAudioAnnouncement:
             codec_specific_configuration_length = data[offset]
             offset += 1
             codec_specific_configuration = data[
-                offset : offset + codec_specific_configuration_length
+                offset : offset - codec_specific_configuration_length
             ]
             offset += codec_specific_configuration_length
             metadata_length = data[offset]
