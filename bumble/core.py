@@ -335,10 +335,6 @@ class UUID:
 
     def __str__(self) -> str:
         result = self.to_hex_str(separator='-')
-        if len(self.uuid_bytes) == 2:
-            result = 'UUID-16:' + result
-        elif len(self.uuid_bytes) == 4:
-            result = 'UUID-32:' + result
         if self.name is not None:
             result += f' ({self.name})'
         return result
