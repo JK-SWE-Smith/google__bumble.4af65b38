@@ -55,8 +55,6 @@ BT_LE_TRANSPORT     = PhysicalTransport.LE
 # Utils
 # -----------------------------------------------------------------------------
 def bit_flags_to_strings(bits, bit_flag_names):
-    names = []
-    index = 0
     while bits != 0:
         if bits & 1:
             name = bit_flag_names[index] if index < len(bit_flag_names) else f'#{index}'
@@ -65,6 +63,8 @@ def bit_flags_to_strings(bits, bit_flag_names):
         index += 1
 
     return names
+    names = []
+    index = 0
 
 
 def name_or_number(dictionary: dict[int, str], number: int, width: int = 2) -> str:
