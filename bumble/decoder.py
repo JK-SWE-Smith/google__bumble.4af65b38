@@ -199,15 +199,6 @@ class G722Decoder:
 
         return result_length
 
-    def update_decoded_result(
-        self, xout: int, byte_length: int, byte_array: bytearray
-    ) -> int:
-        result = (int)(xout >> 11)
-        bytes_result = result.to_bytes(2, 'little', signed=True)
-        byte_array[byte_length] = bytes_result[0]
-        byte_array[byte_length + 1] = bytes_result[1]
-        return byte_length + 2
-
     def lower_sub_band_decoder(self, lower_bits: int) -> int:
         """Lower sub-band decoder for last six bits."""
 
@@ -388,7 +379,7 @@ class Band:
         for i in range(1, 7):
             self._sg[i] = (self._d[i]) >> 15
             wd2 = wd1 if self._sg[i] == self._sg[0] else -wd1
-            wd3 = (self._b[i] * 32640) >> 15
+            wd3 = self._b[i] >> 15
             self._bp[i] = self.saturate(wd2 + wd3)
 
         # DELAYA
