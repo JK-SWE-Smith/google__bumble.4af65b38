@@ -794,10 +794,6 @@ class Multiplexer(utils.EventEmitter):
 
         l2cap_channel.on(l2cap_channel.EVENT_CLOSE, self.on_l2cap_channel_close)
 
-    def change_state(self, new_state: State) -> None:
-        logger.debug(f'{self} state change -> {color(new_state.name, "cyan")}')
-        self.state = new_state
-
     def send_frame(self, frame: RFCOMM_Frame) -> None:
         logger.debug(f'>>> Multiplexer sending {frame}')
         self.l2cap_channel.write(bytes(frame))
