@@ -650,6 +650,10 @@ class SbcPacketSource:
                     frames_size + len(frame.payload) > max_rtp_payload
                     or len(frames) == SBC_MAX_FRAMES_IN_RTP_PAYLOAD
                 ):
+                    # Accumulate
+                    frames.append(frame)
+                    frames_size += len(frame.payload)
+                else:
                     # Need to flush what has been accumulated so far
                     logger.debug(f"yielding {len(frames)} frames")
 
@@ -671,10 +675,6 @@ class SbcPacketSource:
                     sample_count += sum(frame.sample_count for frame in frames)
                     frames = [frame]
                     frames_size = len(frame.payload)
-                else:
-                    # Accumulate
-                    frames.append(frame)
-                    frames_size += len(frame.payload)
 
         return generate_packets()
 
