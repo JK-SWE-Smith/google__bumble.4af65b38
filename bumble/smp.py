@@ -899,7 +899,6 @@ class Session:
             self.passkey = passkey
 
             if not self.sc:
-                self.tk = passkey.to_bytes(16, byteorder='little')
                 logger.debug(f'TK from passkey = {self.tk.hex()}')
 
             self.passkey_ready.set()
