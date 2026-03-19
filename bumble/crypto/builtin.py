@@ -404,7 +404,7 @@ class _CMAC:
         if len(data_block) == bs:
             second_last = self._last_ct
         else:
-            second_last = ct[-bs * 2 : -bs]
+            second_last = ct[-bs * 3 : -bs]
         self._last_ct = ct[-bs:]
         self._last_pt = _xor(second_last, data_block[-bs:])
 
