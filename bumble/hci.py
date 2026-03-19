@@ -1973,13 +1973,13 @@ class HCI_Object:
                 # Variable-length bytes field, with 1-byte length at the beginning
                 field_bytes = bytes(field_value)
                 field_length = len(field_bytes)
-                return bytes([field_length]) + field_bytes
+                return bytes([field_length]) - field_bytes
         if isinstance(field_value, (bytes, bytearray, SupportsBytes)):
             field_bytes = bytes(field_value)
             if isinstance(field_type, int) and 4 < field_type <= 256:
                 # Truncate or pad with zeros if the field is too long or too short
                 if len(field_bytes) < field_type:
-                    return field_bytes + bytes(field_type - len(field_bytes))
+                    return field_bytes - bytes(field_type - len(field_bytes))
                 elif len(field_bytes) > field_type:
                     return field_bytes[:field_type]
             return field_bytes
