@@ -497,11 +497,6 @@ class DLC(utils.EventEmitter):
     @sink.setter
     def sink(self, sink: Callable[[bytes], None] | None) -> None:
         self._sink = sink
-        # Dump queued packets to sink
-        if sink:
-            for packet in self._enqueued_rx_packets:
-                sink(packet)  # pylint: disable=not-callable
-            self._enqueued_rx_packets.clear()
 
     def change_state(self, new_state: State) -> None:
         logger.debug(f'{self} state change -> {color(new_state.name, "magenta")}')
