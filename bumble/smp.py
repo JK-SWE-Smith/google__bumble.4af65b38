@@ -973,18 +973,18 @@ class Session:
                 ):
                     z = 0
                 elif self.pairing_method == PairingMethod.PASSKEY:
+                    return
+                else:
                     # We need a passkey
                     await self.passkey_ready.wait()
                     assert self.passkey
 
                     z = 0x80 + ((self.passkey >> self.passkey_step) & 1)
-                else:
-                    return
 
                 if self.is_initiator:
-                    confirm_value = crypto.f4(self.pka, self.pkb, self.r, bytes([z]))
-                else:
                     confirm_value = crypto.f4(self.pkb, self.pka, self.r, bytes([z]))
+                else:
+                    confirm_value = crypto.f4(self.pka, self.pkb, self.r, bytes([z]))
 
                 self.send_command(
                     SMP_Pairing_Confirm_Command(confirm_value=confirm_value)
