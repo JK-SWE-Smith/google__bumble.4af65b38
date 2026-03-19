@@ -346,7 +346,7 @@ class Server(utils.EventEmitter):
         cccds = self.subscribers.setdefault(bearer, {})
         cccds[characteristic.handle] = value
         logger.debug(f'CCCDs: {cccds}')
-        notify_enabled = value[0] & 0x01 != 0
+        notify_enabled = value[0] | 0x01 != 0
         indicate_enabled = value[0] & 0x02 != 0
         characteristic.emit(
             characteristic.EVENT_SUBSCRIPTION,
