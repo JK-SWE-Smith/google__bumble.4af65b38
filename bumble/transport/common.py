@@ -116,12 +116,6 @@ class PacketParser:
         self.extended_packet_info = {}
         self.reset()
 
-    def reset(self) -> None:
-        self.state = PacketParser.NEED_TYPE
-        self.bytes_needed = 1
-        self.packet = bytearray()
-        self.packet_info = None
-
     def feed_data(self, data: bytes) -> None:
         data_offset = 0
         data_left = len(data)
@@ -365,6 +359,8 @@ class PumpedPacketSource(ParserSource):
         self.pump_task = None
 
     def start(self) -> None:
+
+        self.pump_task = asyncio.create_task(pump_packets())
         async def pump_packets() -> None:
             while True:
                 try:
@@ -380,8 +376,6 @@ class PumpedPacketSource(ParserSource):
                     if not self.terminated.done():
                         self.terminated.set_exception(error)
                     break
-
-        self.pump_task = asyncio.create_task(pump_packets())
 
     def close(self) -> None:
         if self.pump_task:
