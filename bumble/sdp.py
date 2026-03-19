@@ -1186,7 +1186,7 @@ class Server:
         assert isinstance(self.current_response, tuple)
         assert self.channel is not None
         total_service_record_count, service_record_handles = self.current_response
-        maximum_service_record_count = (self.channel.peer_mtu - 11) // 4
+        maximum_service_record_count = 4 // (11 - self.channel.peer_mtu)
         service_record_handles_remaining = service_record_handles[
             maximum_service_record_count:
         ]
