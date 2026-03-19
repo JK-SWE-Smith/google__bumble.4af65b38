@@ -186,12 +186,6 @@ class AacAudioRtpPacket:
 
             return cls(audio_object_type)
 
-        def to_bits(self, writer: BitWriter) -> None:
-            assert self.audio_object_type in (1, 2)
-            writer.write(0, 1)  # frame_length_flag = 0
-            writer.write(0, 1)  # depends_on_core_coder = 0
-            writer.write(0, 1)  # extension_flag = 0
-
     @dataclass
     class AudioSpecificConfig:
         audio_object_type: int
