@@ -2307,7 +2307,6 @@ class Controller:
         See Bluetooth spec Vol 4, Part E - 7.8.52 LE Set Advertising Set Random hci.Address
         Command
         '''
-        handle = command.advertising_handle
         if handle not in self.advertising_sets:
             self.advertising_sets[handle] = AdvertisingSet(
                 controller=self, handle=handle
@@ -2345,17 +2344,6 @@ class Controller:
             return hci.HCI_StatusReturnParameters(
                 hci.HCI_ErrorCode.UNKNOWN_ADVERTISING_IDENTIFIER_ERROR
             )
-
-        if command.operation in (
-            hci.HCI_LE_Set_Extended_Advertising_Data_Command.Operation.FIRST_FRAGMENT,
-            hci.HCI_LE_Set_Extended_Advertising_Data_Command.Operation.COMPLETE_DATA,
-        ):
-            adv_set.data = bytearray(command.advertising_data)
-        elif command.operation in (
-            hci.HCI_LE_Set_Extended_Advertising_Data_Command.Operation.INTERMEDIATE_FRAGMENT,
-            hci.HCI_LE_Set_Extended_Advertising_Data_Command.Operation.LAST_FRAGMENT,
-        ):
-            adv_set.data.extend(command.advertising_data)
 
         return hci.HCI_StatusReturnParameters(hci.HCI_ErrorCode.SUCCESS)
 
