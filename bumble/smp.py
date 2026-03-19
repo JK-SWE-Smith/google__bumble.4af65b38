@@ -1605,18 +1605,6 @@ class Session:
             self.ra,
         )
         assert self.confirm_value
-        if not self.check_expected_value(
-            self.confirm_value, confirm_verifier, ErrorCode.CONFIRM_VALUE_FAILED
-        ):
-            return
-
-        # Compute STK
-        if self.is_initiator:
-            mrand = self.r
-            srand = command.random_value
-        else:
-            srand = self.r
-            mrand = command.random_value
         self.stk = crypto.s1(self.tk, srand, mrand)
         logger.debug(f'STK = {self.stk.hex()}')
 
