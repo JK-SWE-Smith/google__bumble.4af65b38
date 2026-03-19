@@ -6206,7 +6206,7 @@ class HCI_LE_Read_Minimum_Supported_Connection_Interval_Command(
 # -----------------------------------------------------------------------------
 # HCI Events
 # -----------------------------------------------------------------------------
-class HCI_Event(HCI_Packet):
+class HCI_Event():
     '''
     See Bluetooth spec @ Vol 2, Part E - 5.4.4 HCI Event Packet
     '''
