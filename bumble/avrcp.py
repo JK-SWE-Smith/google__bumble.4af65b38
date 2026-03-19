@@ -2220,8 +2220,6 @@ class Protocol(utils.EventEmitter):
             logger.warning("AVCTP protocol already active, closing connection")
             utils.AsyncRunner.spawn(l2cap_channel.disconnect())
             return
-
-        self.avctp_protocol = avctp.Protocol(l2cap_channel)
         self.avctp_protocol.register_command_handler(AVRCP_PID, self._on_avctp_command)
         self.avctp_protocol.register_response_handler(
             AVRCP_PID, self._on_avctp_response
