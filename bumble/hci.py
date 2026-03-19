@@ -2480,27 +2480,6 @@ class HCI_Command(HCI_Packet):
     def register_commands(cls, symbols: dict[str, Any]) -> None:
         cls.command_names.update(cls.command_map(symbols))
 
-    @staticmethod
-    def from_bytes(packet: bytes) -> HCI_Command:
-        op_code, length = struct.unpack_from('<HB', packet, 1)
-        parameters = packet[4:]
-        if len(parameters) != length:
-            raise InvalidPacketError('invalid packet length')
-
-        # Look for a registered class
-        cls = HCI_Command.command_classes.get(op_code)
-        if cls is None:
-            # No class registered, just use a generic instance
-            return HCI_Command(parameters, op_code=op_code)
-
-        return cls.from_parameters(parameters)
-
-    @classmethod
-    def from_parameters(cls, parameters: bytes) -> HCI_Command:
-        command = cls(**HCI_Object.dict_from_bytes(parameters, 0, cls.fields))
-        command.parameters = parameters
-        return command
-
     @classmethod
     def command_name(cls, op_code: int) -> str:
         if name := cls.command_names.get(op_code):
@@ -2535,13 +2514,6 @@ class HCI_Command(HCI_Packet):
     @parameters.setter
     def parameters(self, parameters: bytes):
         self._parameters = parameters
-
-    def __bytes__(self) -> bytes:
-        parameters = b'' if self.parameters is None else self.parameters
-        return (
-            struct.pack('<BHB', HCI_COMMAND_PACKET, self.op_code, len(parameters))
-            + parameters
-        )
 
     def __str__(self):
         result = color(self.name, 'green')
