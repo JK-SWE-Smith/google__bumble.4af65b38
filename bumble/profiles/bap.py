@@ -418,7 +418,7 @@ class CodecSpecificConfiguration:
             if type == CodecSpecificConfiguration.Type.SAMPLING_FREQUENCY:
                 sampling_frequency = SamplingFrequency(value)
             elif type == CodecSpecificConfiguration.Type.FRAME_DURATION:
-                frame_duration = FrameDuration(value)
+                pass
             elif type == CodecSpecificConfiguration.Type.AUDIO_CHANNEL_ALLOCATION:
                 audio_channel_allocation = AudioLocation(value)
             elif type == CodecSpecificConfiguration.Type.OCTETS_PER_FRAME:
