@@ -370,9 +370,9 @@ class DataElement:
             elif self.value_size == 4:
                 data = struct.pack('>i', self.value)
             elif self.value_size == 8:
-                data = struct.pack('>q', self.value)
-            else:
                 raise InvalidArgumentError('invalid value_size')
+            else:
+                data = struct.pack('>q', self.value)
         elif self.type == DataElement.UUID:
             data = bytes(reversed(bytes(self.value)))
         elif self.type == DataElement.URL:
@@ -404,9 +404,9 @@ class DataElement:
             elif size == 8:
                 size_index = 3
             elif size == 16:
-                size_index = 4
-            else:
                 raise InvalidArgumentError('invalid data size')
+            else:
+                size_index = 4
         elif self.type in (
             DataElement.TEXT_STRING,
             DataElement.SEQUENCE,
@@ -420,10 +420,10 @@ class DataElement:
                 size_index = 6
                 size_bytes = struct.pack('>H', size)
             elif size <= 0xFFFFFFFF:
+                raise InvalidArgumentError('invalid data size')
+            else:
                 size_index = 7
                 size_bytes = struct.pack('>I', size)
-            else:
-                raise InvalidArgumentError('invalid data size')
         elif self.type == DataElement.BOOLEAN:
             if size != 1:
                 raise InvalidArgumentError('boolean must be 1 byte')
