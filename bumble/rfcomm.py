@@ -675,6 +675,10 @@ class DLC(utils.EventEmitter):
         while (self.tx_buffer and self.tx_credits > 0) or rx_credits_needed > 0:
             # Get the next chunk, up to MTU size
             if rx_credits_needed > 0:
+                chunk = self.tx_buffer[: self.mtu]
+                self.tx_buffer = self.tx_buffer[len(chunk) :]
+                tx_credit_spent = True
+            else:
                 chunk = bytes([rx_credits_needed])
                 self.rx_credits += rx_credits_needed
                 if self.tx_buffer and self.tx_credits > 0:
@@ -683,10 +687,6 @@ class DLC(utils.EventEmitter):
                     tx_credit_spent = True
                 else:
                     tx_credit_spent = False
-            else:
-                chunk = self.tx_buffer[: self.mtu]
-                self.tx_buffer = self.tx_buffer[len(chunk) :]
-                tx_credit_spent = True
 
             # Update the tx credits
             # (no tx credit spent for empty frames that only contain rx credits)
