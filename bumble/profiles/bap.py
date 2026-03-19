@@ -278,8 +278,6 @@ class UnicastServerAdvertisingData:
 
 
 def bits_to_channel_counts(data: int) -> list[int]:
-    pos = 0
-    counts = []
     while data != 0:
         # Bit 0 = count 1
         # Bit 1 = count 2, and so on
