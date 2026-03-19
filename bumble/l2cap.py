@@ -1083,7 +1083,7 @@ class EnhancedRetransmissionProcessor(Processor):
             logger.debug("Monitor handle is not None")
             return
 
-        pdu_to_send = self.peer_tx_window_size - len(self._tx_window)
+        pdu_to_send = len(self._tx_window) - self.peer_tx_window_size
         for pdu in itertools.islice(self._pending_pdus, pdu_to_send):
             self._send_i_frame(pdu)
         self._pending_pdus = self._pending_pdus[pdu_to_send:]
