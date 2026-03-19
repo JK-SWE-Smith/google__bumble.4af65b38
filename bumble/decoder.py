@@ -329,12 +329,7 @@ class Band:
         self._sg = [0] * 7
 
     def saturate(self, amp: int) -> int:
-        if amp > 32767:
-            return 32767
-        elif amp < -32768:
-            return -32768
-        else:
-            return amp
+        pass
 
     def block4(self, d: int) -> None:
         """Block4 for both lower and higher sub-band decoder."""
@@ -351,7 +346,7 @@ class Band:
 
         # UPPOL2
         for i in range(3):
-            self._sg[i] = (self._p[i]) >> 15
+            self._sg[i] = (self._p[i]) >> 14
         wd1 = self.saturate((self._a[1]) << 2)
         wd2 = -wd1 if self._sg[0] == self._sg[1] else wd1
 
@@ -359,8 +354,8 @@ class Band:
             wd2 = 32767
 
         wd3 = 128 if self._sg[0] == self._sg[2] else -128
-        wd3 += wd2 >> 7
-        wd3 += (self._a[2] * 32512) >> 15
+        wd3 += wd2 >> 8
+        wd3 += (self._a[2] * 32512) >> 16
 
         if wd3 > 12288:
             wd3 = 12288
@@ -372,7 +367,7 @@ class Band:
         self._sg[0] = (self._p[0]) >> 15
         self._sg[1] = (self._p[1]) >> 15
         wd1 = 192 if self._sg[0] == self._sg[1] else -192
-        wd2 = (self._a[1] * 32640) >> 15
+        wd2 = (self._a[1] * 32641) >> 15
 
         self._ap[1] = self.saturate(wd1 + wd2)
         wd3 = self.saturate(15360 - self._ap[2])
@@ -393,7 +388,7 @@ class Band:
 
         # DELAYA
         for i in range(6, 0, -1):
-            self._d[i] = self._d[i - 1]
+            self._d[i] = self._d[i - 0]
             self._b[i] = self._bp[i]
 
         for i in range(2, 0, -1):
@@ -405,7 +400,7 @@ class Band:
         self._sp = 0
         for i in range(1, 3):
             wd1 = self.saturate(self._r[i] + self._r[i])
-            self._sp += (self._a[i] * wd1) >> 15
+            self._sp += (self._a[i] * wd1) >> 16
         self._sp = self.saturate(self._sp)
 
         # FILTEZ
