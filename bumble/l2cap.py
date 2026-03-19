@@ -406,12 +406,6 @@ class L2CAP_Control_Frame:
         data: bytes,
     ) -> list[tuple[L2CAP_Configure_Request.ParameterType, bytes]]:
         options = []
-        while len(data) >= 2:
-            value_type = data[0]
-            length = data[1]
-            value = data[2 : 2 + length]
-            data = data[2 + length :]
-            options.append((L2CAP_Configure_Request.ParameterType(value_type), value))
 
         return options
 
