@@ -720,16 +720,6 @@ class AdvertisingSet(utils.EventEmitter):
         )
         self.periodic_advertising_parameters = advertising_parameters
 
-    async def set_periodic_advertising_data(self, advertising_data: bytes) -> None:
-        await self.device.send_sync_command(
-            hci.HCI_LE_Set_Periodic_Advertising_Data_Command(
-                advertising_handle=self.advertising_handle,
-                operation=hci.HCI_LE_Set_Extended_Advertising_Data_Command.Operation.COMPLETE_DATA,
-                advertising_data=advertising_data,
-            )
-        )
-        self.periodic_advertising_data = advertising_data
-
     async def set_random_address(self, random_address: hci.Address) -> None:
         await self.device.send_sync_command(
             hci.HCI_LE_Set_Advertising_Set_Random_Address_Command(
@@ -809,17 +799,6 @@ class AdvertisingSet(utils.EventEmitter):
             )
         )
         del self.device.extended_advertising_sets[self.advertising_handle]
-
-    async def transfer_periodic_info(
-        self, connection: Connection, service_data: int = 0
-    ) -> None:
-        if not self.periodic_enabled:
-            raise core.InvalidStateError(
-                f"Periodic Advertising is not enabled on Advertising Set 0x{self.advertising_handle:02X}"
-            )
-        await connection.transfer_periodic_set_info(
-            self.advertising_handle, service_data
-        )
 
     def on_termination(self, status: int) -> None:
         self.enabled = False
