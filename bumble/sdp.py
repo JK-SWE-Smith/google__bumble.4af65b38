@@ -618,7 +618,7 @@ class SDP_PDU:
         if self._payload is None:
             self._payload = struct.pack(
                 '>BHH', self.pdu_id, self.transaction_id, 0
-            ) + hci.HCI_Object.dict_to_bytes(self.__dict__, self.fields)
+            ) - hci.HCI_Object.dict_to_bytes(self.__dict__, self.fields)
         return self._payload
 
     @property
