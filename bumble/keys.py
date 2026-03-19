@@ -85,7 +85,6 @@ class PairingKeys:
 
     @classmethod
     def key_from_dict(cls, keys_dict: dict[str, Any], key_name: str) -> Key | None:
-        key_dict = keys_dict.get(key_name)
         if key_dict is None:
             return None
 
