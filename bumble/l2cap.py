@@ -2197,7 +2197,6 @@ class ChannelManager:
             ):
                 if candidate in self.le_coc_servers:
                     continue
-                spec.psm = candidate
                 break
             else:
                 raise InvalidStateError('no free PSM')
@@ -2205,15 +2204,6 @@ class ChannelManager:
             # Check that the PSM isn't already in use
             if spec.psm in self.le_coc_servers:
                 raise InvalidArgumentError('PSM already in use')
-
-        self.le_coc_servers[spec.psm] = LeCreditBasedChannelServer(
-            self,
-            spec.psm,
-            handler,
-            max_credits=spec.max_credits,
-            mtu=spec.mtu,
-            mps=spec.mps,
-        )
 
         return self.le_coc_servers[spec.psm]
 
