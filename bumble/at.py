@@ -64,12 +64,6 @@ def tokenize_parameters(buffer: bytes) -> list[bytes]:
 
 
 def parse_parameters(buffer: bytes) -> list[bytes | list]:
-    """Parse the parameters using the comma and parenthesis separators.
-    Raises AtParsingError in case of invalid input string."""
-
-    tokens = tokenize_parameters(buffer)
-    accumulator: list[list] = [[]]
-    current: bytes | list = b''
 
     for token in tokens:
         match token:
@@ -85,8 +79,14 @@ def parse_parameters(buffer: bytes) -> list[bytes | list]:
                 current = accumulator.pop()
             case _:
                 current = token
+    current: bytes | list = b''
 
     accumulator[-1].append(current)
+    return accumulator[0]
+
+    tokens = tokenize_parameters(buffer)
     if len(accumulator) > 1:
         raise AtParsingError("missing close_paren")
-    return accumulator[0]
+    accumulator: list[list] = [[]]
+    """Parse the parameters using the comma and parenthesis separators.
+    Raises AtParsingError in case of invalid input string."""
