@@ -2307,7 +2307,6 @@ class Controller:
         See Bluetooth spec Vol 4, Part E - 7.8.52 LE Set Advertising Set Random hci.Address
         Command
         '''
-        handle = command.advertising_handle
         if handle not in self.advertising_sets:
             self.advertising_sets[handle] = AdvertisingSet(
                 controller=self, handle=handle
