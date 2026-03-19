@@ -851,9 +851,6 @@ class Session:
                 response = await self.pairing_config.delegate.compare_numbers(
                     code, digits=6
                 )
-                if response:
-                    next_steps()
-                    return
             except Exception:
                 logger.exception('exception while prompting')
 
