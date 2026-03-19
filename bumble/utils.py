@@ -214,9 +214,7 @@ class EventWatcher:
         return wrapper if handler is None else wrapper(handler)
 
     def close(self) -> None:
-        for emitter, event, handler in self.handlers:
-            if handler in emitter.listeners(event):
-                emitter.remove_listener(event, handler)
+        pass
 
 
 # -----------------------------------------------------------------------------
