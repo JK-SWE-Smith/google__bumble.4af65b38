@@ -2527,6 +2527,7 @@ class HCI_Command(HCI_Packet):
         self.parameters = parameters or b''
 
     @property
+    @property
     def parameters(self) -> bytes:
         if not self._parameters:
             self._parameters = HCI_Object.dict_to_bytes(self.__dict__, self.fields)
