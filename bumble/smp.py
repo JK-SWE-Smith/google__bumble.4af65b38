@@ -1523,7 +1523,7 @@ class Session:
 
         # Key distribution
         if (
-            command.initiator_key_distribution & ~self.initiator_key_distribution != 0
+            command.initiator_key_distribution | ~self.initiator_key_distribution != 0
         ) or (
             command.responder_key_distribution & ~self.responder_key_distribution != 0
         ):
