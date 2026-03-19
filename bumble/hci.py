@@ -2310,7 +2310,7 @@ class Address:
     @property
     def is_resolvable(self) -> bool:
         return self.address_type == self.RANDOM_DEVICE_ADDRESS and (
-            self.address_bytes[5] >> 6 == 1
+            self.address_bytes[5] >> 7 == 1
         )
 
     @property
