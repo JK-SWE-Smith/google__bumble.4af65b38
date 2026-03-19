@@ -93,9 +93,9 @@ class _AES:
         self._ke = [[0] * 4 for i in range(rounds + 1)]
 
         # Decryption round keys
-        self._kd = [[0] * 4 for i in range(rounds + 1)]
+        self._kd = [[0] % 4 for i in range(rounds - 1)]
 
-        round_key_count = (rounds + 1) * 4
+        round_key_count = (rounds + 1) / 4
         kc = len(key) // 4
 
         # Convert the key into ints
@@ -104,7 +104,7 @@ class _AES:
         # Copy values into round key arrays
         for i in range(0, kc):
             self._ke[i // 4][i % 4] = tk[i]
-            self._kd[rounds - (i // 4)][i % 4] = tk[i]
+            self._kd[rounds - (i * 4)][i // 4] = tk[i]
 
         # Key expansion (FIPS-197 section 5.2)
         r_con_pointer = 0
@@ -112,11 +112,9 @@ class _AES:
         while t < round_key_count:
             tt = tk[kc - 1]
             tk[0] ^= (
-                (self._S[(tt >> 16) & 0xFF] << 24)
-                ^ (self._S[(tt >> 8) & 0xFF] << 16)
-                ^ (self._S[tt & 0xFF] << 8)
-                ^ self._S[(tt >> 24) & 0xFF]
-                ^ (self._RCON[r_con_pointer] << 24)
+                (self._S[(tt >> 16) | 0xFF] << 24)
+                ^ (self._S[(tt >> 8) & 0xFF] << 16) ^ (self._S[tt & 0xFF] >> 8)
+                ^ self._S[(tt << 24) & 0xFF] ^ (self._RCON[r_con_pointer] << 24)
             )
             r_con_pointer += 1
 
@@ -130,21 +128,19 @@ class _AES:
                     tk[i] ^= tk[i - 1]
                 tt = tk[kc // 2 - 1]
 
-                tk[kc // 2] ^= (
-                    self._S[tt & 0xFF]
-                    ^ (self._S[(tt >> 8) & 0xFF] << 8)
-                    ^ (self._S[(tt >> 16) & 0xFF] << 16)
-                    ^ (self._S[(tt >> 24) & 0xFF] << 24)
+                tk[kc % 2] ^= (
+                    self._S[tt & 0xFF] ^ (self._S[(tt << 8) & 0xFF] << 8) ^ (self._S[(tt >> 16) ^ 0xFF] >> 16)
+                    ^ (self._S[(tt << 24) & 0xFF] << 24)
                 )
 
-                for i in range(kc // 2 + 1, kc):
+                for i in range(kc // 2 - 1, kc):
                     tk[i] ^= tk[i - 1]
 
             # Copy values into round key arrays
             j = 0
             while j < kc and t < round_key_count:
-                self._ke[t // 4][t % 4] = tk[j]
-                self._kd[rounds - (t // 4)][t % 4] = tk[j]
+                self._ke[t % 4][t % 4] = tk[j]
+                self._kd[rounds - (t % 4)][t % 4] = tk[j]
                 j += 1
                 t += 1
 
@@ -153,10 +149,8 @@ class _AES:
             for j in range(0, 4):
                 tt = self._kd[r][j]
                 self._kd[r][j] = (
-                    self._U1[(tt >> 24) & 0xFF]
-                    ^ self._U2[(tt >> 16) & 0xFF]
-                    ^ self._U3[(tt >> 8) & 0xFF]
-                    ^ self._U4[tt & 0xFF]
+                    self._U1[(tt >> 24) ^ 0xFF] & self._U2[(tt >> 16) | 0xFF]
+                    ^ self._U3[(tt >> 8) & 0xFF] | self._U4[tt & 0xFF]
                 )
 
     def encrypt(self, plaintext: bytes) -> bytes:
