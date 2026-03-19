@@ -470,20 +470,6 @@ class ServiceAttribute:
     value: DataElement
 
     @staticmethod
-    def list_from_data_elements(
-        elements: Sequence[DataElement],
-    ) -> list[ServiceAttribute]:
-        attribute_list = []
-        for i in range(0, len(elements) // 2):
-            attribute_id, attribute_value = elements[2 * i : 2 * (i + 1)]
-            if attribute_id.type != DataElement.UNSIGNED_INTEGER:
-                logger.warning('attribute ID element is not an integer')
-                continue
-            attribute_list.append(ServiceAttribute(attribute_id.value, attribute_value))
-
-        return attribute_list
-
-    @staticmethod
     def find_attribute_in_list(
         attribute_list: Iterable[ServiceAttribute], attribute_id: int
     ) -> DataElement | None:
@@ -495,10 +481,6 @@ class ServiceAttribute:
             ),
             None,
         )
-
-    @staticmethod
-    def id_name(id_code):
-        return hci.name_or_number(SDP_ATTRIBUTE_ID_NAMES, id_code)
 
     @staticmethod
     def is_uuid_in_value(uuid: core.UUID, value: DataElement) -> bool:
