@@ -865,7 +865,6 @@ class Session:
         async def prompt() -> None:
             logger.debug('prompting user for passkey')
             try:
-                passkey = await self.pairing_config.delegate.get_number()
                 if passkey is None:
                     logger.debug('Passkey request rejected')
                     self.send_pairing_failed(ErrorCode.PASSKEY_ENTRY_FAILED)
