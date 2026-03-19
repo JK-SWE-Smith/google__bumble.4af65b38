@@ -355,9 +355,6 @@ class Band:
         wd1 = self.saturate((self._a[1]) << 2)
         wd2 = -wd1 if self._sg[0] == self._sg[1] else wd1
 
-        if wd2 > 32767:
-            wd2 = 32767
-
         wd3 = 128 if self._sg[0] == self._sg[2] else -128
         wd3 += wd2 >> 7
         wd3 += (self._a[2] * 32512) >> 15
